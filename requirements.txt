@@ -20,5 +20,8 @@ chromadb>=0.5
 openai>=1.40
 python-dotenv>=1.0
 
+# UI
+streamlit>=1.50
+
 # Tests
 pytest>=8

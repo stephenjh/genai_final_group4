@@ -70,14 +70,18 @@ class CatalogSearch:
     def search(self, text, image, k):
         return self.retriever.search(text=text, image=image, k=k)
 
-    def best_similarity(self, text, image) -> float:
+    def best_match(self, text, image) -> tuple[str, float]:
+        """(product id, cosine similarity) of the nearest catalog item."""
         r = self.retriever
         if image is not None:
             q, col = r.encoder.encode_images([image])[0], r.image_col
         else:
             q, col = r.encoder.encode_text([text])[0], r.text_col
         res = col.query(query_embeddings=[q.tolist()], n_results=1, include=["distances"])
-        return 1.0 - float(res["distances"][0][0])  # Chroma cosine distance = 1 - cosine similarity
+        return res["ids"][0][0], 1.0 - float(res["distances"][0][0])  # Chroma cosine distance = 1 - cos
+
+    def best_similarity(self, text, image) -> float:
+        return self.best_match(text, image)[1]
 
 
 class OpenAICompatibleLLM:
@@ -186,6 +190,8 @@ Rules:
   catalog. You may then suggest up to two related items from CONTEXT, clearly labelled as alternatives.
 - Entries marked "weak match" are only the closest things we found and are probably NOT the requested
   product. Treat them as alternatives, never as the product itself.
+- Entries marked "possible match" may or may not be the product. Say so ("this could be ..."), never
+  state it as certain, and mention the other candidates.
 - If a detail (battery life, size, age range, ...) is not in the entry, say the listing doesn't mention it.
 - Use exact product names and prices from CONTEXT. Do not invent specifications.
 - Be concise: 2-5 sentences, or short bullets for comparisons."""
@@ -193,9 +199,12 @@ Rules:
 INTENT_NOTES = {
     "qa": "",
     "identify": (
-        "The shopper uploaded a photo. The entries are the catalog products that look most like it, best "
-        "first. Say which product it most likely is (usually [1]), what it is used for, and how to use it, "
-        "based on the entry. If the match is weak, say you couldn't find this exact item in our catalog."
+        "The shopper uploaded a photo. You cannot see it; the entries are the catalog products whose photos "
+        "look most like it, best first, and photo search is often wrong. With a strong match, say it is "
+        "product [1]. With a possible match, say it could be [1] (or one of the others) and invite the shopper "
+        "to confirm. With a weak match, say we couldn't find this item in our catalog. Answer the shopper's "
+        "actual question (availability, price, use, ...). Describe use only as far as the listing supports; "
+        "don't invent step-by-step instructions."
     ),
     "show_image": (
         "The shopper asked to see a picture. The store's app displays the photo of product [1] next to your "
@@ -275,16 +284,17 @@ def build_answer_messages(style: str, context: str, intent: str, question: str,
     return msgs
 
 
-def format_context(groups: list[tuple[str, bool, list]], max_chars: int = config.MAX_DOC_CHARS) -> str:
-    """groups: (query label, strong match?, hits). Numbered entries, deduplicated across groups."""
+def format_context(groups: list[tuple[str, str | bool, list]], max_chars: int = config.MAX_DOC_CHARS) -> str:
+    """groups: (query label, match level, hits). Match level is "strong" / "possible" / "weak" (a bool is
+    read as strong/weak). Numbered entries, deduplicated across groups."""
     blocks, seen = [], set()
-    for label, strong, hits in groups:
+    for label, level, hits in groups:
+        tag = level if isinstance(level, str) else ("strong" if level else "weak")
         for h in hits:
             if h.product_id in seen:
                 continue
             seen.add(h.product_id)
             doc = h.doc_text if len(h.doc_text) <= max_chars else h.doc_text[:max_chars].rsplit("\n", 1)[0] + "\n..."
-            tag = "strong" if strong else "weak"
             blocks.append(f"[{len(seen)}] ({tag} match for {label})\n{doc}\nURL: {h.product_url}")
     return "\n\n".join(blocks) if blocks else "(no catalog entries found)"
 
@@ -299,18 +309,20 @@ class ChatResponse:
     intent: str
     products: list            # retrieved Hits, in the order given to the LLM
     show_images: bool         # UI should display products[0].image_path prominently
-    in_catalog: bool          # every requested product had a strong match
+    in_catalog: bool          # every requested product cleared the not-in-catalog threshold
     search_queries: list[str]
     similarities: list[float]
     prompt_style: str
     debug: dict = field(default_factory=dict)
+    match_level: str = "strong"  # weakest across queries: "strong" | "possible" (photos only) | "weak"
 
 
 class ProductChatbot:
     def __init__(self, search: SearchBackend | None = None, llm: ChatModel | None = None,
                  prompt_style: str = "few_shot", k: int = config.CHAT_TOP_K,
                  text_threshold: float = config.TEXT_MATCH_THRESHOLD,
-                 image_threshold: float = config.IMAGE_MATCH_THRESHOLD):
+                 image_threshold: float = config.IMAGE_MATCH_THRESHOLD,
+                 image_confident_threshold: float = config.IMAGE_CONFIDENT_THRESHOLD):
         if prompt_style not in PROMPT_STYLES:
             raise ValueError(f"prompt_style must be one of {PROMPT_STYLES}")
         self.search = search or CatalogSearch()
@@ -319,6 +331,7 @@ class ProductChatbot:
         self.k = k
         self.text_threshold = text_threshold
         self.image_threshold = image_threshold
+        self.image_confident_threshold = image_confident_threshold
 
     def ask(self, question: str | None = None, image=None, history: list[dict] | None = None,
             prompt_style: str | None = None) -> ChatResponse:
@@ -334,17 +347,18 @@ class ProductChatbot:
         if intent == "identify":
             queries = ["the uploaded photo"]
             sims = [self.search.best_similarity(None, image)]
-            strong = [sims[0] >= self.image_threshold]
+            levels = ["strong" if sims[0] >= self.image_confident_threshold
+                      else "possible" if sims[0] >= self.image_threshold else "weak"]
             hit_lists = [self.search.search(None, image, self.k)]
         else:
             queries = plan_queries(self.llm, question, history)
             per_query = max(2, self.k // len(queries))
             sims = [self.search.best_similarity(q, None) for q in queries]
-            strong = [s >= self.text_threshold for s in sims]
+            levels = ["strong" if s >= self.text_threshold else "weak" for s in sims]
             hit_lists = [self.search.search(q, None, per_query) for q in queries]
 
         labels = [q if q == "the uploaded photo" else f'"{q}"' for q in queries]
-        groups = list(zip(labels, strong, hit_lists))
+        groups = list(zip(labels, levels, hit_lists))
         context = format_context(groups)
         messages = build_answer_messages(style, context, intent, question, history)
         answer = self.llm.complete(messages, max_tokens=400)
@@ -355,7 +369,8 @@ class ProductChatbot:
                 if h.product_id not in seen:
                     seen.add(h.product_id)
                     products.append(h)
-        in_catalog = all(strong)
+        in_catalog = "weak" not in levels
+        match_level = "weak" if "weak" in levels else "possible" if "possible" in levels else "strong"
         return ChatResponse(
             answer=answer,
             intent=intent,
@@ -369,6 +384,7 @@ class ProductChatbot:
             similarities=sims,
             prompt_style=style,
             debug={"context": context, "messages": messages},
+            match_level=match_level,
         )
 
 
@@ -420,9 +436,23 @@ def calibrate(n: int = 150, seed: int = 0) -> None:
 
     held = catalog[catalog["heldout_image_path"].notna()]
     held = held.iloc[rng.choice(len(held), size=min(n, len(held)), replace=False)]
-    img = [search.best_similarity(None, p) for p in held["heldout_image_path"]]
+    matches = [search.best_match(None, p) for p in held["heldout_image_path"]]
+    img = [s for _, s in matches]
+    correct = [pid == true for (pid, _), true in zip(matches, held["product_id"])]
     print("\nUnseen photo of an in-catalog product -> image index")
-    print(f"  p5={pct(img, 5):.3f}  p10={pct(img, 10):.3f}  median={pct(img, 50):.3f}")
+    print(f"  p5={pct(img, 5):.3f}  p10={pct(img, 10):.3f}  median={pct(img, 50):.3f}  "
+          f"top-1 correct: {np.mean(correct):.0%}")
+    print("  How often the top-1 photo match is the right product, by similarity:")
+    confident = None
+    for t in (0.70, 0.75, 0.80, 0.85, 0.88, 0.90, 0.92, 0.95):
+        sel = [c for s, c in zip(img, correct) if s >= t]
+        if sel:
+            prec = float(np.mean(sel))
+            print(f"    sim >= {t:.2f}: {prec:.0%} correct  ({len(sel)}/{len(img)} photos)")
+            if confident is None and prec >= 0.8 and len(sel) >= 10:
+                confident = t
+    if confident is not None:
+        print(f"  suggested IMAGE_CONFIDENT_THRESHOLD = {confident:.2f} (top-1 right >= 80% of the time above it)")
     print(f"  suggested IMAGE_MATCH_THRESHOLD ~= {pct(img, 5):.3f} (keeps 95% of real uploads). There is no "
           "out-of-catalog photo set, so the LLM's own check is the second line of defence here.")
     print("\nPut the values in mmrag/config.py.")
@@ -435,7 +465,7 @@ def calibrate(n: int = 150, seed: int = 0) -> None:
 def print_response(r: ChatResponse, verbose: bool) -> None:
     print(f"\nBot: {r.answer}\n")
     sims = ", ".join(f"{q} -> {s:.3f}" for q, s in zip(r.search_queries, r.similarities))
-    print(f"  [intent={r.intent}  style={r.prompt_style}  in_catalog={r.in_catalog}  sim: {sims}]")
+    print(f"  [intent={r.intent}  style={r.prompt_style}  match={r.match_level}  sim: {sims}]")
     if r.show_images and r.products:
         print(f"  [image: {r.products[0].image_path}]")
     for i, h in enumerate(r.products, 1):
