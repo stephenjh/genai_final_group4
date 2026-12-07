@@ -16,5 +16,9 @@ transformers>=4.40
 # Vector store
 chromadb>=0.5
 
+# LLM stage (any OpenAI-compatible endpoint: Groq, Ollama, ...)
+openai>=1.40
+python-dotenv>=1.0
+
 # Tests
 pytest>=8
