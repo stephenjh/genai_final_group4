@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Generated data (rebuild with the pipeline in README)
+data/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

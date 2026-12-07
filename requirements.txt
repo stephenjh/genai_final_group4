@@ -1,0 +1,20 @@
+# Core
+pandas>=2.0
+numpy>=1.26
+pyarrow>=14
+pillow>=10
+requests>=2.31
+tqdm>=4.66
+
+# Data download
+kagglehub>=0.3
+
+# CLIP embeddings
+torch>=2.2
+transformers>=4.40
+
+# Vector store
+chromadb>=0.5
+
+# Tests
+pytest>=8
