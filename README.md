@@ -10,7 +10,7 @@ CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 |---|---|
 | 1. Understanding multimodal data: cleaning, attribute selection | **Done** (`mmrag/data.py`, [data report](reports/data_report.md)) |
 | 2. Vision-language RAG: CLIP embeddings, vector store, Recall@1/5/10 | **Done** (`mmrag/embed.py`, `index.py`, `retrieve.py`, `evaluate.py`, [eval report](reports/retrieval_eval.md)) |
-| 3. LLM integration: zero/few-shot prompts over retrieved context | To do |
+| 3. LLM integration: zero/few/multi-shot prompts over retrieved context | **Done** (`mmrag/chat.py`) |
 | 4. Streamlit UI: text + image upload | To do |
 | Report, documentation, response-relevance evaluation | To do |
 
@@ -34,8 +34,43 @@ python -m mmrag.data       # ~10 s  download CSV, clean, write data/processed/pr
 python -m mmrag.images     # ~1 min download 2 photos per product into data/images/ (resumable)
 python -m mmrag.index      # ~2 min CLIP-embed text + photos, build Chroma DB in data/chroma/
 python -m mmrag.evaluate   # ~2 min Recall@1/5/10 report in reports/retrieval_eval.md
-pytest                     # unit tests for cleaning, ranking, fusion
+python -m pytest           # unit tests for cleaning, ranking, fusion, chat logic
 ```
+
+### Chat (LLM stage)
+
+Put an API key in `.env` (git-ignored). The default is Groq's free tier running Llama 3.1 8B:
+
+```bash
+echo 'GROQ_API_KEY=gsk_...' > .env
+python -m mmrag.chat --calibrate          # once: suggests the "not in catalog" thresholds for config.py
+python -m mmrag.chat "What comes in the LEGO Millennium Falcon set?"
+python -m mmrag.chat "show me a picture of a hot wheels track"
+python -m mmrag.chat --image data/images/<product_id>_1.jpg
+python -m mmrag.chat --style zero_shot -v "Compare the Barbie Dreamhouse with the LEGO Friends house"
+python -m mmrag.chat                      # interactive, multi-turn
+```
+
+To run Llama locally with Ollama instead, set `LLM_BASE_URL=http://localhost:11434/v1` and
+`LLM_MODEL=llama3.1:8b` in `.env`.
+
+```python
+from mmrag.chat import ProductChatbot
+bot = ProductChatbot(prompt_style="few_shot")      # zero_shot | few_shot | multi_shot
+r = bot.ask("how much is it?", image=None, history=[...])
+r.answer, r.products, r.show_images, r.in_catalog
+```
+
+Each turn goes through four steps:
+1. **Route:** an uploaded photo is treated as *identify*, "show me a picture of X" as *show_image*, and
+   everything else as *qa*.
+2. **Plan:** the LLM rewrites the message, using the chat history, into 1-3 short search queries. A
+   comparison becomes one query per product, and follow-ups like "how much is it?" are resolved to the
+   product being discussed.
+3. **Retrieve:** a CLIP search runs for each query. The raw cosine similarity of the best match marks it
+   as a strong or weak match. RRF scores can't do this, because they only rank items against each other.
+4. **Answer:** the LLM answers only from the retrieved entries. Weak matches are presented as "not in
+   our catalog" plus alternatives, never as the requested product.
 
 Try a search:
 
@@ -63,6 +98,7 @@ mmrag/
   index.py      stage 3: embed catalog, persist .npy + ChromaDB collections
   retrieve.py   query-time Retriever (text and/or image, RRF fusion)
   evaluate.py   stage 4: Recall@k / MRR / category accuracy + attribute ablation
+  chat.py       stage 5: query planning, not-in-catalog gate, zero/few/multi-shot answers (LLM)
 tests/          pytest unit tests
 reports/        generated data and evaluation reports (committed)
 ```
@@ -143,10 +179,7 @@ prompt should also say "not in our catalog" rather than answer from its own know
 
 ## Roadmap / next steps
 
-1. **LLM stage** (`mmrag/chat.py`): format the top-k `doc_text` into zero-shot and few-shot prompt
-   templates. Use an open-source LLM as the spec asks (Llama-3.1-8B-Instruct or Mixtral through
-   Ollama, Groq, or HF Inference). Handle the three interaction types in the spec: text Q&A,
-   "identify this image", and "show me a picture of X".
+1. ~~LLM stage~~ done: `mmrag/chat.py`.
 2. **Streamlit app** (`app.py`): chat input, image uploader, and answers rendered with product
    photos and links.
 3. **Response evaluation:** a small labeled question set, with LLM-as-judge or human ratings for

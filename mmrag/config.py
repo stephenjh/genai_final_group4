@@ -23,3 +23,19 @@ CLIP_MODEL = "openai/clip-vit-base-patch32"
 MAX_PRODUCTS_PER_IMAGE = 3
 # Images downloaded per product: index 0 is the indexed photo, index 1 is a held-out view for eval.
 IMAGES_PER_PRODUCT = 2
+
+# --- LLM stage (mmrag.chat) ---
+# Any OpenAI-compatible endpoint works. Defaults to Groq; for local Ollama set
+# LLM_BASE_URL=http://localhost:11434/v1 and LLM_MODEL=llama3.1:8b (no key needed).
+LLM_BASE_URL = "https://api.groq.com/openai/v1"
+LLM_MODEL = "llama-3.1-8b-instant"
+LLM_TEMPERATURE = 0.2
+# Retrieved products passed to the LLM, and characters of each product's doc_text kept in the prompt
+# (keeps prompts inside free-tier token limits).
+CHAT_TOP_K = 4
+MAX_DOC_CHARS = 900
+# Cosine similarity of the best catalog match below which we treat the request as "not in our catalog".
+# Text: query text vs the CLIP text index. Image: uploaded photo vs the image index.
+# Placeholders until calibrated on the real index:  python -m mmrag.chat --calibrate
+TEXT_MATCH_THRESHOLD = 0.728
+IMAGE_MATCH_THRESHOLD = 0.654
