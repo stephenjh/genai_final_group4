@@ -1,9 +1,6 @@
 """Paths and model settings shared by every pipeline stage."""
 
-import os
 from pathlib import Path
-
-from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
@@ -27,12 +24,19 @@ MAX_PRODUCTS_PER_IMAGE = 3
 # Images downloaded per product: index 0 is the indexed photo, index 1 is a held-out view for eval.
 IMAGES_PER_PRODUCT = 2
 
-# --- LLM (stage 5) ---
-# Any OpenAI-compatible chat endpoint works. Defaults target a local Ollama server running Llama 3.1;
-# override in a repo-root .env (see .env.example) to use Groq or another host.
-load_dotenv(REPO_ROOT / ".env")
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
-LLM_MODEL = os.getenv("LLM_MODEL", "llama3.1:8b")
-LLM_API_KEY = os.getenv("LLM_API_KEY", "ollama")  # Ollama ignores the key but the client requires one
-LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
-LLM_MAX_TOKENS = int(os.getenv("LLM_MAX_TOKENS", "400"))
+# --- LLM stage (mmrag.chat) ---
+# Any OpenAI-compatible endpoint works. Defaults to Groq; for local Ollama set
+# LLM_BASE_URL=http://localhost:11434/v1 and LLM_MODEL=llama3.1:8b (no key needed).
+LLM_BASE_URL = "https://api.groq.com/openai/v1"
+LLM_MODEL = "openai/gpt-oss-20b"
+LLM_TEMPERATURE = 0.2
+# Retrieved products passed to the LLM, and characters of each product's doc_text kept in the prompt
+# (keeps prompts inside free-tier token limits).
+CHAT_TOP_K = 4
+MAX_DOC_CHARS = 900
+# Cosine similarity of the best catalog match below which we treat the request as "not in our catalog".
+# Text: query text vs the CLIP text index. Image: uploaded photo vs the image index.
+# Placeholders until calibrated on the real index:  python -m mmrag.chat --calibrate
+TEXT_MATCH_THRESHOLD = 0.7
+IMAGE_MATCH_THRESHOLD = 0.658
+IMAGE_CONFIDENT_THRESHOLD = 0.88

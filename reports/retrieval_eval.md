@@ -32,4 +32,4 @@ Query: unseen 2nd photo -> text index built from each attribute combination.
 | title_category_features | 0.278 | 0.498 | 0.589 | 0.382 |
 | title_description | 0.272 | 0.488 | 0.575 | 0.374 |
 
-Chroma HNSW vs exact search, top-10 overlap on 200 queries: 0.995
+Chroma HNSW vs exact search, top-10 overlap on 200 queries: 0.996

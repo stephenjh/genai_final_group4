@@ -192,11 +192,10 @@ def build_products(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     df = pd.DataFrame(records)
     stats["rows_without_valid_image"] = int((df["image_urls"].str.len() == 0).sum())
     df = df[df["image_urls"].str.len() > 0]
-    # A name with no real word (the raw data has a product called "-") embeds to a generic vector
-    # that CLIP ranks near the top for almost any query.
-    has_name = df["name"].str.contains(r"[A-Za-z]{2}")
-    stats["rows_without_usable_name"] = int((~has_name).sum())
-    df = df[has_name]
+    # Titles like "-" carry no information and match every vague query.
+    no_name = ~df["name"].str.contains(r"[A-Za-z0-9]", regex=True)
+    stats["rows_without_name"] = int(no_name.sum())
+    df = df[~no_name]
 
     df["doc_text"] = [build_doc_text(r) for r in df.to_dict("records")]
     stats["duplicate_names_removed"] = int(df["name"].duplicated().sum())
@@ -230,7 +229,7 @@ def write_report(df: pd.DataFrame, stats: dict, path: Path) -> None:
         f"- Shared banner/placeholder image URLs removed (used by >{config.MAX_PRODUCTS_PER_IMAGE} products): "
         f"{stats['shared_images_removed']:,}",
         f"- Rows dropped for having no usable product image: {stats['rows_without_valid_image']:,}",
-        f"- Rows dropped for having no usable product name: {stats['rows_without_usable_name']:,}",
+        f"- Rows dropped for having no real product name (e.g. \"-\"): {stats.get('rows_without_name', 0):,}",
         f"- Duplicate product names removed (kept the most complete row): {stats['duplicate_names_removed']:,}",
         f"- **Final products: {stats['final_products']:,}**",
         "",

@@ -6,9 +6,6 @@ pillow>=10
 requests>=2.31
 tqdm>=4.66
 
-# Config
-python-dotenv>=1.0
-
 # Data download
 kagglehub>=0.3
 
@@ -16,11 +13,15 @@ kagglehub>=0.3
 torch>=2.2
 transformers>=4.40
 
-# LLM client (OpenAI-compatible API: Ollama, Groq, ...)
-openai>=1.40
-
 # Vector store
 chromadb>=0.5
+
+# LLM stage (any OpenAI-compatible endpoint: Groq, Ollama, ...)
+openai>=1.40
+python-dotenv>=1.0
+
+# UI
+streamlit>=1.50
 
 # Tests
 pytest>=8

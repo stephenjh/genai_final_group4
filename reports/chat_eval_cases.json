@@ -1,0 +1,467 @@
+[
+  {
+    "id": "detail-1",
+    "type": "detail",
+    "turns": [
+      "What can you tell me about the Teach My Preschooler Printing?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "f195ab5269ae2f1e72f0ff6e51c2e104"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Teach My Preschooler Printing"
+    ]
+  },
+  {
+    "id": "detail-2",
+    "type": "detail",
+    "turns": [
+      "What can you tell me about the Funko Pop! Disney: Lion King Live?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "a1829996fafee6780511930213f123d9"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Funko Pop! Disney: Lion King Live Action - Simba"
+    ]
+  },
+  {
+    "id": "detail-3",
+    "type": "detail",
+    "turns": [
+      "What can you tell me about the Adult Batman V Superman: Dawn of?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "e63d9c150c5a4d32d20f0283c56b863a"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Adult Batman V Superman: Dawn of Justice- Deluxe Batman Costume"
+    ]
+  },
+  {
+    "id": "detail-4",
+    "type": "detail",
+    "turns": [
+      "What can you tell me about the The Official Spider-Man Homecoming Movie Edition?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "b0fd9e3d337b644728b889b54357149d"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "The Official Spider-Man Homecoming Movie Edition Spider-Drone, Powered by Sky Viper"
+    ]
+  },
+  {
+    "id": "price-1",
+    "type": "price",
+    "turns": [
+      "How much does the 60\" COIL SNAKE INFLATE cost?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "0da97f104898db517159270497c822e2"
+    ],
+    "expected_price": 4.3,
+    "product_names": [
+      "60\" COIL SNAKE INFLATE"
+    ]
+  },
+  {
+    "id": "price-2",
+    "type": "price",
+    "turns": [
+      "How much does the Daron Ups Box Truck 1/50 Gwups001 cost?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "3998c3d48d830b7c687e27df2576c642"
+    ],
+    "expected_price": 13.55,
+    "product_names": [
+      "Daron Ups Box Truck 1/50 Gwups001"
+    ]
+  },
+  {
+    "id": "price-3",
+    "type": "price",
+    "turns": [
+      "How much does the Dynamite 1/8 053 Mid-Range Inline Exhaust cost?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "4d10bda42d31fe3324cfa070e0c28ad3"
+    ],
+    "expected_price": 149.99,
+    "product_names": [
+      "Dynamite 1/8 053 Mid-Range Inline Exhaust System: Hard Anodized, DYNP5003"
+    ]
+  },
+  {
+    "id": "price-4",
+    "type": "price",
+    "turns": [
+      "How much does the Simba ABC Bathing Ducks (4 Piece) cost?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "491b301315dff24fafdececf984fe615"
+    ],
+    "expected_price": 13.99,
+    "product_names": [
+      "Simba ABC Bathing Ducks (4 Piece) Bathing Ducks Bath Toy"
+    ]
+  },
+  {
+    "id": "followup-1",
+    "type": "followup",
+    "turns": [
+      "Tell me about the Bandai Shokugan Mobile Suit Gundam Assault.",
+      "How much is it?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "cd51a5bb8fc26fc478da37c464ede3bf"
+    ],
+    "expected_price": 51.56,
+    "product_names": [
+      "Bandai Shokugan Mobile Suit Gundam Assault Kingdom 8 Action Figure, (Styles may vary) (Pack of 1)"
+    ]
+  },
+  {
+    "id": "followup-2",
+    "type": "followup",
+    "turns": [
+      "Tell me about the Sweet Potato Wall Decal, White Flower.",
+      "How much is it?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "21bce002e54fb19f93ebb62350bfab1d"
+    ],
+    "expected_price": 14.62,
+    "product_names": [
+      "Sweet Potato Wall Decal, White Flower"
+    ]
+  },
+  {
+    "id": "followup-3",
+    "type": "followup",
+    "turns": [
+      "Tell me about the Star Wars Rebels - Ezra Lightsaber.",
+      "How much is it?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "d36766dad65a23944abc11a4c16b3577"
+    ],
+    "expected_price": 22.97,
+    "product_names": [
+      "Star Wars Rebels - Ezra Lightsaber"
+    ]
+  },
+  {
+    "id": "followup-4",
+    "type": "followup",
+    "turns": [
+      "Tell me about the Power Grid China & Korea Expansion.",
+      "How much is it?"
+    ],
+    "image": null,
+    "expected_ids": [
+      "81597e3bd530042a55726b225c9dfd75"
+    ],
+    "expected_price": 14.99,
+    "product_names": [
+      "Power Grid China & Korea Expansion"
+    ]
+  },
+  {
+    "id": "compare-1",
+    "type": "compare",
+    "turns": [
+      "Compare the amscan Leopard Kitty Set with the Heritage Kids Color Splash Bedding."
+    ],
+    "image": null,
+    "expected_ids": [
+      "1a6e47398bfe8b1cccf8861129dc8b31",
+      "938969dad5409dd54cd57a07a3513a0d"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "amscan Leopard Kitty Set",
+      "Heritage Kids Color Splash Bedding Set, Queen, Pink"
+    ]
+  },
+  {
+    "id": "compare-2",
+    "type": "compare",
+    "turns": [
+      "Compare the Melissa & Doug Disney Sofia with the Melissa & Doug Disney Belle."
+    ],
+    "image": null,
+    "expected_ids": [
+      "3b56dd2a0da42e866058761279d61c19",
+      "f9369cab8ab175de7072df6e0c02be46"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Melissa & Doug Disney Sofia the First and Princess Amber Magnetic Dress-Up Wooden Doll Pretend Play Set (40+ pcs)",
+      "Melissa & Doug Disney Belle Magnetic Dress-Up Wooden Doll Pretend Play Set (30+ Pieces, Great Gift for Girls and Boys - Best for 3, 4, 5 Year Olds and Up)"
+    ]
+  },
+  {
+    "id": "compare-3",
+    "type": "compare",
+    "turns": [
+      "Compare the In the Breeze Silver Sparkle with the In the Breeze Thin Patriot."
+    ],
+    "image": null,
+    "expected_ids": [
+      "3ace0bf66d966fd622f6b46f025bd478",
+      "88165b349420bf28bdad83d297142e86"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "In the Breeze Silver Sparkle Tails",
+      "In the Breeze Thin Patriot Tails, 24-Inch"
+    ]
+  },
+  {
+    "id": "compare-4",
+    "type": "compare",
+    "turns": [
+      "Compare the Axial AX24257 Led Light Set with the Traxxas Alias Led Light Bar."
+    ],
+    "image": null,
+    "expected_ids": [
+      "ec069c53114510bda9a76471bce5c9a0",
+      "1dbb4395d86ad73edf108f6c2ae70ca6"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Axial AX24257 Led Light Set with Controller: AXIC2425",
+      "Traxxas Alias Led Light Bar"
+    ]
+  },
+  {
+    "id": "show_image-1",
+    "type": "show_image",
+    "turns": [
+      "Show me a picture of the KidKraft Mega Ramp Racing Set."
+    ],
+    "image": null,
+    "expected_ids": [
+      "1089f9840ce5eb6aebb7ce9def3bf400"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "KidKraft Mega Ramp Racing Set"
+    ]
+  },
+  {
+    "id": "show_image-2",
+    "type": "show_image",
+    "turns": [
+      "Show me a picture of the Scalextric Jaguar E Type Union Jack."
+    ],
+    "image": null,
+    "expected_ids": [
+      "9a44b870a0089070f78303e493f74806"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Scalextric Jaguar E Type Union Jack 1:32 Slot Race Car C3878"
+    ]
+  },
+  {
+    "id": "show_image-3",
+    "type": "show_image",
+    "turns": [
+      "Show me a picture of the green sprouts 3 Pack Fruit Cooling."
+    ],
+    "image": null,
+    "expected_ids": [
+      "571057acf5e293d2a26b2cf831ba0d80"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "green sprouts 3 Pack Fruit Cooling Teethers, Pink, Green, Purple"
+    ]
+  },
+  {
+    "id": "show_image-4",
+    "type": "show_image",
+    "turns": [
+      "Show me a picture of the Snow White and The Huntsman Deluxe Ravenna."
+    ],
+    "image": null,
+    "expected_ids": [
+      "fc3eb66508110bae215190a776e98870"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Snow White and The Huntsman Deluxe Ravenna Skull Dress Tween Costume - Small"
+    ]
+  },
+  {
+    "id": "photo-1",
+    "type": "photo",
+    "turns": [
+      "What is this and is it available?"
+    ],
+    "image": "/Users/hetagandhi/Desktop/learner_box/UChicago/Academics/GenAI/Final_Project/genai_final_group4/data/images/77db6ceef0ed60cb29bb166df68c0b62_1.jpg",
+    "expected_ids": [
+      "77db6ceef0ed60cb29bb166df68c0b62"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Emon Toys Reikenzan: Rurisen 1:8 Scale PVC Figure"
+    ]
+  },
+  {
+    "id": "photo-2",
+    "type": "photo",
+    "turns": [
+      "What is this and is it available?"
+    ],
+    "image": "/Users/hetagandhi/Desktop/learner_box/UChicago/Academics/GenAI/Final_Project/genai_final_group4/data/images/dc03e23cedeac93fa056eb40fc0941c2_1.jpg",
+    "expected_ids": [
+      "dc03e23cedeac93fa056eb40fc0941c2"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Osmo - Hot Wheels MindRacers Game - Ages 7+ - Race a Real Hot Wheel On Screen - for iPad Base Required & Detective Agency: A Search & Find Mystery Game - Ages 5-12 - Explore The World"
+    ]
+  },
+  {
+    "id": "photo-3",
+    "type": "photo",
+    "turns": [
+      "What is this and is it available?"
+    ],
+    "image": "/Users/hetagandhi/Desktop/learner_box/UChicago/Academics/GenAI/Final_Project/genai_final_group4/data/images/e289d236ae371902fc0ebca646aaf6b7_1.jpg",
+    "expected_ids": [
+      "e289d236ae371902fc0ebca646aaf6b7"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Educational Insights Geosafari Jr. Butterfly Bungalow: Life Science Introduction & STEM Learning"
+    ]
+  },
+  {
+    "id": "photo-4",
+    "type": "photo",
+    "turns": [
+      "What is this and is it available?"
+    ],
+    "image": "/Users/hetagandhi/Desktop/learner_box/UChicago/Academics/GenAI/Final_Project/genai_final_group4/data/images/c37914fdeadbaeffafc5aa2a4555bb55_1.jpg",
+    "expected_ids": [
+      "c37914fdeadbaeffafc5aa2a4555bb55"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Poolmaster Active Xtreme Swimming Pool Water Game Dive Sticks"
+    ]
+  },
+  {
+    "id": "photo-5",
+    "type": "photo",
+    "turns": [
+      "What is this and is it available?"
+    ],
+    "image": "/Users/hetagandhi/Desktop/learner_box/UChicago/Academics/GenAI/Final_Project/genai_final_group4/data/images/19439bcaa5cc64cfc986974833c58019_1.jpg",
+    "expected_ids": [
+      "19439bcaa5cc64cfc986974833c58019"
+    ],
+    "expected_price": null,
+    "product_names": [
+      "Mickey Through The Years 3D Foam Key Ring Blind Bag"
+    ]
+  },
+  {
+    "id": "out_of_catalog-1",
+    "type": "out_of_catalog",
+    "turns": [
+      "Do you have the Nikon Z50 mirrorless camera?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "Nikon Z50 mirrorless camera"
+    ]
+  },
+  {
+    "id": "out_of_catalog-2",
+    "type": "out_of_catalog",
+    "turns": [
+      "What are the features of the Dyson V11 vacuum?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "Dyson V11 vacuum"
+    ]
+  },
+  {
+    "id": "out_of_catalog-3",
+    "type": "out_of_catalog",
+    "turns": [
+      "Can you show me a picture of the Michelin car tires?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "Michelin car tires"
+    ]
+  },
+  {
+    "id": "out_of_catalog-4",
+    "type": "out_of_catalog",
+    "turns": [
+      "Do you have the Garmin Forerunner watch?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "Garmin Forerunner watch"
+    ]
+  },
+  {
+    "id": "out_of_catalog-5",
+    "type": "out_of_catalog",
+    "turns": [
+      "What are the features of the Philips Sonicare toothbrush?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "Philips Sonicare toothbrush"
+    ]
+  },
+  {
+    "id": "out_of_catalog-6",
+    "type": "out_of_catalog",
+    "turns": [
+      "Can you show me a picture of the GoPro Hero 9?"
+    ],
+    "image": null,
+    "expected_ids": [],
+    "expected_price": null,
+    "product_names": [
+      "GoPro Hero 9"
+    ]
+  }
+]

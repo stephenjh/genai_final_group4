@@ -1,0 +1,164 @@
+{
+  "answer_model": "openai/gpt-oss-20b",
+  "judge_model": "openai/gpt-oss-120b",
+  "overall": {
+    "zero_shot": {
+      "Answer relevance (1-5)": 4.387096774193548,
+      "Faithfulness (1-5)": 4.774193548387097,
+      "Retrieval hit": 0.6,
+      "Price correct": 0.875,
+      "Picture shown correctly": 0.25,
+      "Photo top-1 correct": 0.4,
+      "Photo overclaim (lower is better)": 0.2,
+      "Correct decline (out of catalog)": 0.8333333333333334,
+      "False decline (in catalog, lower is better)": 0.1,
+      "Gate flagged out-of-catalog": 0.6666666666666666,
+      "Avg seconds per case": 10.051935483870968,
+      "Errors": 0.0,
+      "Cases": 31.0
+    },
+    "few_shot": {
+      "Answer relevance (1-5)": 4.419354838709677,
+      "Faithfulness (1-5)": 4.838709677419355,
+      "Retrieval hit": 0.6,
+      "Price correct": 0.875,
+      "Picture shown correctly": 0.25,
+      "Photo top-1 correct": 0.4,
+      "Photo overclaim (lower is better)": 0.2,
+      "Correct decline (out of catalog)": 0.8333333333333334,
+      "False decline (in catalog, lower is better)": 0.1,
+      "Gate flagged out-of-catalog": 0.8333333333333334,
+      "Avg seconds per case": 11.134516129032257,
+      "Errors": 0.0,
+      "Cases": 31.0
+    },
+    "multi_shot": {
+      "Answer relevance (1-5)": 4.28,
+      "Faithfulness (1-5)": 4.48,
+      "Retrieval hit": 0.6,
+      "Price correct": 0.875,
+      "Picture shown correctly": 0.25,
+      "Photo top-1 correct": 0.4,
+      "Photo overclaim (lower is better)": 0.2,
+      "Correct decline (out of catalog)": null,
+      "False decline (in catalog, lower is better)": 0.1,
+      "Gate flagged out-of-catalog": null,
+      "Avg seconds per case": 14.5352,
+      "Errors": 6.0,
+      "Cases": 31.0
+    }
+  },
+  "by_type": {
+    "zero_shot": {
+      "detail": {
+        "relevance": 4.75,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "price": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "followup": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "compare": {
+        "relevance": 4.5,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "show_image": {
+        "relevance": 3.25,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "photo": {
+        "relevance": 5.0,
+        "faithfulness": 4.4,
+        "n": 5
+      },
+      "out_of_catalog": {
+        "relevance": 3.5,
+        "faithfulness": 5.0,
+        "n": 6
+      }
+    },
+    "few_shot": {
+      "detail": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "price": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "followup": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "compare": {
+        "relevance": 4.0,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "show_image": {
+        "relevance": 4.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "photo": {
+        "relevance": 4.8,
+        "faithfulness": 4.8,
+        "n": 5
+      },
+      "out_of_catalog": {
+        "relevance": 3.5,
+        "faithfulness": 5.0,
+        "n": 6
+      }
+    },
+    "multi_shot": {
+      "detail": {
+        "relevance": 3.5,
+        "faithfulness": 3.0,
+        "n": 4
+      },
+      "price": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "followup": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "compare": {
+        "relevance": 4.25,
+        "faithfulness": 4.75,
+        "n": 4
+      },
+      "show_image": {
+        "relevance": 3.25,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "photo": {
+        "relevance": 4.6,
+        "faithfulness": 5.0,
+        "n": 5
+      },
+      "out_of_catalog": {
+        "relevance": null,
+        "faithfulness": null,
+        "n": 0
+      }
+    }
+  }
+}
