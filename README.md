@@ -12,7 +12,8 @@ CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 | 2. Vision-language RAG: CLIP embeddings, vector store, Recall@1/5/10 | **Done** (`mmrag/embed.py`, `index.py`, `retrieve.py`, `evaluate.py`, [eval report](reports/retrieval_eval.md)) |
 | 3. LLM integration: zero/few/multi-shot prompts over retrieved context | **Done** (`mmrag/chat.py`) |
 | 4. Streamlit UI: text + image upload | **Done** (`app.py`) |
-| Report, documentation, response-relevance evaluation | To do |
+| Response evaluation (relevance, faithfulness, declines) per prompt style | **Done** (`mmrag/eval_chat.py`) |
+| Report and documentation | **Done** (this README; research report shared separately) |
 
 ## Setup
 
@@ -39,17 +40,37 @@ python -m pytest           # unit tests for cleaning, ranking, fusion, chat logi
 
 ### Chat (LLM stage)
 
-Put an API key in `.env` (git-ignored). The default is Groq's free tier running Llama 3.1 8B:
+The answering model is **gpt-oss-20b**, an open-weight model (Apache 2.0), served through Groq's
+OpenAI-compatible API. Put your key in `.env` (git-ignored):
 
 ```bash
 echo 'GROQ_API_KEY=gsk_...' > .env
-python -m mmrag.chat --calibrate          # once: suggests the "not in catalog" thresholds for config.py
+python -m mmrag.chat --calibrate          # optional: re-derives the thresholds in config.py from your index
 python -m mmrag.chat "What comes in the LEGO Millennium Falcon set?"
 python -m mmrag.chat "show me a picture of a hot wheels track"
 python -m mmrag.chat --image data/images/<product_id>_1.jpg
 python -m mmrag.chat --style zero_shot -v "Compare the Barbie Dreamhouse with the LEGO Friends house"
 python -m mmrag.chat                      # interactive, multi-turn
 ```
+
+### Response evaluation
+
+```bash
+python -m mmrag.eval_chat                         # ~30 cases x 3 prompt styles, ~15-30 min on Groq's free tier
+python -m mmrag.eval_chat --styles few_shot --n 2 # quick smoke run
+```
+
+Test cases are generated from real catalog products, so the expected product and price are known.
+The case types are product details, price, a follow-up ("how much is it?"), a comparison, "show me a
+picture", an unseen product photo, and out-of-catalog products. Each case is scored in two ways:
+- **Automatic checks:** retrieval hit, exact price, the right picture shown, photo top-1, and
+  confident-but-wrong photo claims.
+- **LLM judge:** `gpt-oss-120b`, a different and larger model than the one answering. It scores
+  relevance and faithfulness to the retrieved listings (1-5) and whether the bot declined.
+
+Results go to `reports/chat_eval.md`, `.json` and `.png`. The chart also appears in the app's
+How it works tab. Answers are cached in `reports/chat_eval_runs.jsonl`, so an interrupted run resumes
+where it stopped.
 
 ### Web app
 
@@ -65,8 +86,13 @@ The app has three tabs:
 - **Prompt lab:** the same question answered with zero-, few- and multi-shot prompts side by side.
 - **How it works:** the pipeline, catalog composition and the Recall@k results.
 
-To run Llama locally with Ollama instead, set `LLM_BASE_URL=http://localhost:11434/v1` and
-`LLM_MODEL=llama3.1:8b` in `.env`.
+**Switching models:** any OpenAI-compatible endpoint works; set `LLM_MODEL` / `LLM_BASE_URL` in `.env`.
+For Llama 3.1 8B locally with Ollama: `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=llama3.1:8b`.
+Groq retired its Llama chat models on our account, which is why the default is gpt-oss-20b.
+
+**Rate limits:** Groq's free tier allows about 200k tokens per day per model. A full evaluation run
+(93 answers) uses roughly that much, so don't run it on the same day as a live demo, or point
+`.env` at a second key or at Ollama for one of them.
 
 ```python
 from mmrag.chat import ProductChatbot
@@ -113,6 +139,8 @@ mmrag/
   retrieve.py   query-time Retriever (text and/or image, RRF fusion)
   evaluate.py   stage 4: Recall@k / MRR / category accuracy + attribute ablation
   chat.py       stage 5: query planning, not-in-catalog gate, zero/few/multi-shot answers (LLM)
+  eval_chat.py  stage 6: end-to-end answer evaluation per prompt style (automatic checks + LLM judge)
+app.py          Streamlit UI
 tests/          pytest unit tests
 reports/        generated data and evaluation reports (committed)
 ```
@@ -191,11 +219,43 @@ Echo Dot, KitchenAid mixer, Fitbit, AirPods) **are not in this dataset**. It is 
 actually have, such as LEGO (73), Funko (192), Barbie (58), Hot Wheels (42), and Nerf (22). The LLM
 prompt should also say "not in our catalog" rather than answer from its own knowledge.
 
+## Not-in-catalog and photo-confidence thresholds
+
+Calibrated with `python -m mmrag.chat --calibrate` and set in `mmrag/config.py`:
+
+| Setting | Value | Why |
+|---|---|---|
+| `TEXT_MATCH_THRESHOLD` | 0.70 | In- and out-of-catalog text queries overlap between ~0.70 and 0.78; the best cut-off (0.732) separates them 85% of the time. Set slightly lower so real products are rarely refused; the LLM is told to decline mismatched listings. |
+| `IMAGE_MATCH_THRESHOLD` | 0.658 | Keeps 95% of real uploads (unseen photos of catalog products). |
+| `IMAGE_CONFIDENT_THRESHOLD` | 0.88 | An unseen photo's top match is right 44% of the time overall but 80% above 0.88. Between the two photo thresholds the bot says "this could be..." instead of naming the product. |
+
+## Response evaluation results
+
+`python -m mmrag.eval_chat`: 31 generated questions x 3 prompting techniques, judged by gpt-oss-120b.
+Full tables and failures: [reports/chat_eval.md](reports/chat_eval.md).
+
+| Metric | Zero-shot | Few-shot | Multi-shot |
+|---|---|---|---|
+| Relevance (1-5) | 4.39 | 4.42 | 4.28 |
+| Faithfulness (1-5) | 4.77 | 4.84 | 4.48 |
+| Correct decline (not in catalog) | 83% | 83% | not scored* |
+| Wrong decline (in catalog) | 10% | 10% | 10% |
+| Avg seconds per question | 10.1 | 11.1 | 14.5 |
+
+\* Multi-shot's 6 out-of-catalog cases hit Groq's daily token limit; rerun `python -m mmrag.eval_chat` to fill them in.
+
+- **Few-shot is the best default.** Multi-shot's longer prompt was slower and more cautious, twice
+  refusing products that had been retrieved.
+- **Retrieval sets the ceiling:** the right product reached the LLM for 60% of questions and the
+  correct picture was shown for 1 of 4 picture requests, identically across prompt styles.
+- **Known failure:** "show me a picture of the Michelin car tires" showed a toy tire pile.
+
 ## Roadmap / next steps
 
-1. ~~LLM stage~~ done: `mmrag/chat.py`.
-2. ~~Streamlit app~~ done: `app.py`.
-3. **Response evaluation:** a small labeled question set, with LLM-as-judge or human ratings for
-   relevance and faithfulness to the retrieved context.
-4. **Retrieval improvements to try:** `clip-vit-large-patch14`, indexing all photos per product,
-   re-ranking the top-k with the LLM.
+1. **Vision-language verification** for photo uploads (e.g. Qwen2.5-VL describes the photo; the
+   description becomes a second search and the model checks the top match).
+2. **Stronger encoder:** `clip-vit-large-patch14`, re-evaluated with `mmrag.evaluate`.
+3. **Index all photos per product**, not just the first.
+4. **Hybrid search:** BM25 over titles and model numbers fused with CLIP by RRF.
+5. **Re-rank** the top 10 with the LLM or a cross-encoder.
+6. **Bigger evaluation** with human ratings and out-of-catalog photos.

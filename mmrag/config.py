@@ -28,7 +28,7 @@ IMAGES_PER_PRODUCT = 2
 # Any OpenAI-compatible endpoint works. Defaults to Groq; for local Ollama set
 # LLM_BASE_URL=http://localhost:11434/v1 and LLM_MODEL=llama3.1:8b (no key needed).
 LLM_BASE_URL = "https://api.groq.com/openai/v1"
-LLM_MODEL = "llama-3.1-8b-instant"
+LLM_MODEL = "openai/gpt-oss-20b"
 LLM_TEMPERATURE = 0.2
 # Retrieved products passed to the LLM, and characters of each product's doc_text kept in the prompt
 # (keeps prompts inside free-tier token limits).
