@@ -1,4 +1,4 @@
-# Multimodal Conversational AI for E-commerce (GenAI Final Project, Group 4)
+# Multimodal Conversational AI for E-commerce
 
 A chatbot that answers product questions from text **and** images, built on the
 [Amazon Product Dataset 2020](https://www.kaggle.com/datasets/promptcloud/amazon-product-dataset-2020),
