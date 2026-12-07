@@ -37,5 +37,6 @@ MAX_DOC_CHARS = 900
 # Cosine similarity of the best catalog match below which we treat the request as "not in our catalog".
 # Text: query text vs the CLIP text index. Image: uploaded photo vs the image index.
 # Placeholders until calibrated on the real index:  python -m mmrag.chat --calibrate
-TEXT_MATCH_THRESHOLD = 0.728
-IMAGE_MATCH_THRESHOLD = 0.654
+TEXT_MATCH_THRESHOLD = 0.7
+IMAGE_MATCH_THRESHOLD = 0.658
+IMAGE_CONFIDENT_THRESHOLD = 0.88

@@ -34,8 +34,9 @@ CATALOG = {
 
 
 class FakeSearch:
-    def __init__(self):
+    def __init__(self, image_sim=0.9):
         self.text_calls = []
+        self.image_sim = image_sim
 
     def _key(self, text):
         return next((k for k in CATALOG if text and k in text.lower()), None)
@@ -48,7 +49,7 @@ class FakeSearch:
 
     def best_similarity(self, text, image):
         if image is not None:
-            return 0.9
+            return self.image_sim
         return 0.92 if self._key(text) else 0.6
 
 
@@ -195,3 +196,19 @@ def test_ask_requires_input_and_valid_style():
 def test_best_threshold_separates_clean_groups():
     t, acc = best_threshold([0.9, 0.88, 0.95], [0.6, 0.7, 0.65])
     assert 0.7 < t <= 0.88 and acc == 1.0
+
+
+@pytest.mark.parametrize("sim,level,in_cat", [(0.93, "strong", True), (0.80, "possible", True), (0.60, "weak", False)])
+def test_photo_match_tiers(sim, level, in_cat):
+    b = ProductChatbot(search=FakeSearch(image_sim=sim), llm=FakeLLM(""), image_threshold=0.65,
+                       image_confident_threshold=0.88)
+    r = b.ask("is this available?", image="photo.jpg")
+    assert r.match_level == level and r.in_catalog == in_cat
+    assert f"({level} match for the uploaded photo)" in r.debug["context"]
+    assert r.debug["messages"][-1]["content"].endswith("QUESTION: is this available?")
+
+
+def test_text_queries_are_never_possible():
+    r = bot('{"queries": ["lego falcon", "echo dot"]}').ask("Compare the LEGO Falcon with the Echo Dot")
+    assert r.match_level == "weak"
+    assert bot().ask("tell me about the lego falcon").match_level == "strong"

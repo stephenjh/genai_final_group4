@@ -11,7 +11,7 @@ CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 | 1. Understanding multimodal data: cleaning, attribute selection | **Done** (`mmrag/data.py`, [data report](reports/data_report.md)) |
 | 2. Vision-language RAG: CLIP embeddings, vector store, Recall@1/5/10 | **Done** (`mmrag/embed.py`, `index.py`, `retrieve.py`, `evaluate.py`, [eval report](reports/retrieval_eval.md)) |
 | 3. LLM integration: zero/few/multi-shot prompts over retrieved context | **Done** (`mmrag/chat.py`) |
-| 4. Streamlit UI: text + image upload | To do |
+| 4. Streamlit UI: text + image upload | **Done** (`app.py`) |
 | Report, documentation, response-relevance evaluation | To do |
 
 ## Setup
@@ -50,6 +50,20 @@ python -m mmrag.chat --image data/images/<product_id>_1.jpg
 python -m mmrag.chat --style zero_shot -v "Compare the Barbie Dreamhouse with the LEGO Friends house"
 python -m mmrag.chat                      # interactive, multi-turn
 ```
+
+### Web app
+
+```bash
+python -m streamlit run app.py
+```
+
+The app has three tabs:
+- **Chat:** text and photo questions (the + in the chat box) with history, badges for request type
+  and catalog match, product cards with price and link, a spotlight photo for "show me a picture of
+  ..." requests, and an optional "How I found this" trace showing search queries, similarity vs
+  threshold and the exact LLM context.
+- **Prompt lab:** the same question answered with zero-, few- and multi-shot prompts side by side.
+- **How it works:** the pipeline, catalog composition and the Recall@k results.
 
 To run Llama locally with Ollama instead, set `LLM_BASE_URL=http://localhost:11434/v1` and
 `LLM_MODEL=llama3.1:8b` in `.env`.
@@ -180,8 +194,7 @@ prompt should also say "not in our catalog" rather than answer from its own know
 ## Roadmap / next steps
 
 1. ~~LLM stage~~ done: `mmrag/chat.py`.
-2. **Streamlit app** (`app.py`): chat input, image uploader, and answers rendered with product
-   photos and links.
+2. ~~Streamlit app~~ done: `app.py`.
 3. **Response evaluation:** a small labeled question set, with LLM-as-judge or human ratings for
    relevance and faithfulness to the retrieved context.
 4. **Retrieval improvements to try:** `clip-vit-large-patch14`, indexing all photos per product,
