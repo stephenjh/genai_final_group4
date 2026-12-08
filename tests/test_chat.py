@@ -13,6 +13,7 @@ from mmrag.chat import (
     build_answer_messages,
     detect_intent,
     format_context,
+    is_decline,
     parse_queries,
 )
 
@@ -154,7 +155,7 @@ def test_show_image_only_when_matched():
 def test_show_image_needs_llm_confirmation_even_when_gate_passes():
     # Similarity gate says strong, but the LLM saw the entry is a different product and declined.
     r = bot('{"queries": ["lego falcon"]}', "Sorry, we don't carry that.").ask("show me a picture of the lego falcon")
-    assert r.in_catalog and not r.show_images
+    assert r.debug["gate_in_catalog"] and not r.in_catalog and not r.show_images
 
 
 def test_identify_uses_image_search_and_default_question():
@@ -212,3 +213,28 @@ def test_text_queries_are_never_possible():
     r = bot('{"queries": ["lego falcon", "echo dot"]}').ask("Compare the LEGO Falcon with the Echo Dot")
     assert r.match_level == "weak"
     assert bot().ask("tell me about the lego falcon").match_level == "strong"
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("We don’t carry the Samsung Galaxy S21 in our catalog.", True),
+    ("Sorry, we don't carry the Sony WH-1000XM4 headphones in our catalog.", True),
+    ("We do not stock that item.", True),
+    ("That product is not in our catalog, but here are alternatives:", True),
+    ("We couldn't find this item in our catalog.", True),
+    ("We don't carry that product, so no picture is shown.", True),
+    ("The LEGO Millennium Falcon ($129.95) has 1,351 pieces.", False),
+    ("The listing doesn't mention battery life.", False),
+    ("We don't have details on the age range in the listing.", False),
+    ("This could be the SkyDart Delta Kite ($18.99).", False),
+])
+def test_is_decline(answer, expected):
+    assert is_decline(answer) == expected
+
+
+def test_llm_decline_overrides_similarity_gate():
+    # "lego" clears the gate (0.92), but the LLM decides the listing isn't the requested product
+    r = bot(answer="We don't carry the LEGO Death Star in our catalog. Alternatives: LEGO X-Wing.").ask(
+        "do you have the lego death star?")
+    assert r.debug["gate_in_catalog"] and r.debug["llm_declined"]
+    assert not r.in_catalog and r.match_level == "weak" and not r.show_images
+
