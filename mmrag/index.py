@@ -1,6 +1,7 @@
 """Stage 3: embed every product with CLIP and load the vectors into ChromaDB.
 
-Run:  python -m mmrag.index
+Run:  python -m mmrag.index               # embed everything and build Chroma
+      python -m mmrag.index --from-saved  # rebuild Chroma from data/embeddings only
 Writes data/embeddings/*.npy (used by the evaluation) and a persistent Chroma DB in data/chroma/
 with two collections that share product ids:
   - product_text:  CLIP text embedding of `clip_text`; document = full `doc_text` for the LLM
@@ -8,6 +9,8 @@ with two collections that share product ids:
 """
 
 from __future__ import annotations
+
+import sys
 
 import chromadb
 import numpy as np
@@ -26,8 +29,10 @@ def resolve_images(products: pd.DataFrame) -> pd.DataFrame:
     manifest = pd.read_parquet(config.IMAGE_MANIFEST)
     ok = manifest[manifest["ok"]].sort_values(["product_id", "image_idx"])
     paths = ok.groupby("product_id")["path"].agg(list)
+    urls = ok.groupby("product_id")["url"].first()
     out = products.copy()
     out["image_path"] = out["product_id"].map(lambda p: paths.get(p, [None])[0])
+    out["image_url"] = out["product_id"].map(urls)
     out["heldout_image_path"] = out["product_id"].map(lambda p: (paths.get(p, []) + [None, None])[1])
     return out[out["image_path"].notna()].reset_index(drop=True)
 
@@ -50,6 +55,8 @@ def metadata(row: dict) -> dict:
         "leaf_category": row["leaf_category"],
         "price": float(row["price"]) if pd.notna(row["price"]) else -1.0,
         "image_path": row["image_path"],
+        # the app falls back to the original Amazon URL where the photo isn't on disk (hosted demo)
+        "image_url": row.get("image_url") or "",
         "product_url": row["product_url"],
     }
 
@@ -82,7 +89,19 @@ def load_catalog() -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
     return products, emb
 
 
+def build_from_saved() -> None:
+    """Rebuild only the Chroma DB from catalog.parquet + saved embeddings (no CLIP, no images).
+    Used by the hosted demo, which ships the embeddings instead of the 700 MB of photos."""
+    products = pd.read_parquet(config.EMBED_DIR / "catalog.parquet")
+    emb = {k: np.load(config.EMBED_DIR / f"{k}.npy") for k in ("text", "image")}
+    build_chroma(products, emb)
+    print(f"Rebuilt {config.CHROMA_DIR} for {len(products):,} products from saved embeddings")
+
+
 def main() -> None:
+    if "--from-saved" in sys.argv[1:]:
+        build_from_saved()
+        return
     products = resolve_images(load_products())
     print(f"Embedding {len(products):,} products with {config.CLIP_MODEL}")
     emb = embed_catalog(products)

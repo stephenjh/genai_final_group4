@@ -4,16 +4,38 @@ A chatbot that answers product questions from text **and** images, built on the
 [Amazon Product Dataset 2020](https://www.kaggle.com/datasets/promptcloud/amazon-product-dataset-2020),
 CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 
-## Status
+**Live demo: coming soon** (Hugging Face Space; see [Deployment](#deployment)). No setup needed. The
+catalog is mostly toys, so try LEGO, Funko, Barbie or Hot Wheels, or attach a product photo with the
+**+** in the chat box.
 
-| Component (from the project spec) | Status |
-|---|---|
-| 1. Understanding multimodal data: cleaning, attribute selection | **Done** (`mmrag/data.py`, [data report](reports/data_report.md)) |
-| 2. Vision-language RAG: CLIP embeddings, vector store, Recall@1/5/10 | **Done** (`mmrag/embed.py`, `index.py`, `retrieve.py`, `evaluate.py`, [eval report](reports/retrieval_eval.md)) |
-| 3. LLM integration: zero/few/multi-shot prompts over retrieved context | **Done** (`mmrag/chat.py`) |
-| 4. Streamlit UI: text + image upload | **Done** (`app.py`) |
-| Response evaluation (relevance, faithfulness, declines) per prompt style | **Done** (`mmrag/eval_chat.py`) |
-| Report and documentation | **Done** (this README; research report shared separately) |
+## Pipeline
+
+Each stage reads the previous stage's output. Data files go to `data/` (git-ignored); reports are committed.
+
+```mermaid
+flowchart LR
+    A[Amazon CSV] --> B[1 Clean] --> C[2 Photos] --> D[3 CLIP index]
+    D --> E[4 Retrieval eval]
+    D --> F[5 Chat: plan, retrieve, answer]
+    F --> G[6 Chat eval]
+    F --> H[Streamlit app]
+```
+
+| # | Stage | Code | Output | Report |
+|---|---|---|---|---|
+| 1 | Clean the raw CSV and choose product attributes | [`mmrag/data.py`](mmrag/data.py) | `data/processed/products.parquet` | [data_report.md](reports/data_report.md) |
+| 2 | Download two photos per product | [`mmrag/images.py`](mmrag/images.py) | `data/images/`, `image_manifest.parquet` | |
+| 3 | Embed text and photos with CLIP; build ChromaDB | [`mmrag/embed.py`](mmrag/embed.py), [`mmrag/index.py`](mmrag/index.py) | `data/embeddings/`, `data/chroma/` | |
+| 4 | Search (text and/or photo, RRF fusion) and Recall@1/5/10 | [`mmrag/retrieve.py`](mmrag/retrieve.py), [`mmrag/evaluate.py`](mmrag/evaluate.py) | | [retrieval_eval.md](reports/retrieval_eval.md) |
+| 5 | LLM chat: query planning, not-in-catalog gate, zero/few/multi-shot prompts | [`mmrag/chat.py`](mmrag/chat.py) | | |
+| 6 | Answer evaluation per prompt style (automatic checks + LLM judge) | `mmrag/eval_chat.py`* | | [chat_eval.md](reports/chat_eval.md) |
+| UI | Streamlit app: Chat, Prompt lab, How it works | [`app.py`](app.py) | | |
+| Deploy | Hugging Face Space build | [`deploy/`](deploy/) | | |
+
+Shared settings (paths, model names, thresholds) are in [`mmrag/config.py`](mmrag/config.py). Unit tests
+are in [`tests/`](tests/). The research report is shared separately.
+
+\* `eval_chat.py` produced the committed chat report but has not been committed to the repo yet.
 
 ## Setup
 
@@ -36,6 +58,22 @@ python -m mmrag.images     # ~1 min download 2 photos per product into data/imag
 python -m mmrag.index      # ~2 min CLIP-embed text + photos, build Chroma DB in data/chroma/
 python -m mmrag.evaluate   # ~2 min Recall@1/5/10 report in reports/retrieval_eval.md
 python -m pytest           # unit tests for cleaning, ranking, fusion, chat logic
+```
+
+### Search only (no LLM)
+
+
+```bash
+python -m mmrag.retrieve "wooden train set for toddlers"
+python -m mmrag.retrieve --image data/images/<some_product_id>_1.jpg
+```
+
+From Python, this is the interface the chat stage builds on:
+
+```python
+from mmrag.retrieve import Retriever
+hits = Retriever().search(text="star wars lego", image=None, k=5)
+hits[0].name, hits[0].doc_text, hits[0].image_path
 ```
 
 ### Chat (LLM stage)
@@ -112,38 +150,19 @@ Each turn goes through four steps:
 4. **Answer:** the LLM answers only from the retrieved entries. Weak matches are presented as "not in
    our catalog" plus alternatives, never as the requested product.
 
-Try a search:
+## Deployment
+
+The live demo runs on a free Hugging Face Space (Docker, CPU). To redeploy after changing the code or
+rebuilding the index, add `HF_TOKEN` (a write token) and `GROQ_API_KEY` to `.env` and run:
 
 ```bash
-python -m mmrag.retrieve "wooden train set for toddlers"
-python -m mmrag.retrieve --image data/images/<some_product_id>_1.jpg
+python deploy/push_space.py
 ```
 
-From Python (this is the interface the LLM and UI stages should build on):
-
-```python
-from mmrag.retrieve import Retriever
-hits = Retriever().search(text="star wars lego", image=None, k=5)
-hits[0].name, hits[0].doc_text, hits[0].image_path
-```
-
-## Code layout
-
-```
-mmrag/
-  config.py     paths, model name, thresholds
-  data.py       stage 1: raw CSV -> cleaned product records + data report
-  images.py     stage 2: download/resize product photos
-  embed.py      CLIP encoder (text + image -> shared 512-d, L2-normalized space)
-  index.py      stage 3: embed catalog, persist .npy + ChromaDB collections
-  retrieve.py   query-time Retriever (text and/or image, RRF fusion)
-  evaluate.py   stage 4: Recall@k / MRR / category accuracy + attribute ablation
-  chat.py       stage 5: query planning, not-in-catalog gate, zero/few/multi-shot answers (LLM)
-  eval_chat.py  stage 6: end-to-end answer evaluation per prompt style (automatic checks + LLM judge)
-app.py          Streamlit UI
-tests/          pytest unit tests
-reports/        generated data and evaluation reports (committed)
-```
+The script uploads the code, reports and `data/embeddings/` (about 55 MB). The Space rebuilds Chroma
+from the embeddings when the image builds, and shows product photos from their original Amazon URLs,
+so the 700 MB of downloaded photos are not uploaded. The Groq key is stored as a Space secret. Everyone
+using the demo shares that key's free-tier limit of about 200k tokens per day.
 
 ## Design decisions
 
