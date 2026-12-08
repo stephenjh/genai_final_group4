@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from pathlib import Path
 
 from PIL import Image
 
+from mmrag import config
 from mmrag.embed import get_encoder
 from mmrag.index import IMAGE_COLLECTION, TEXT_COLLECTION, get_client
 
@@ -30,6 +32,7 @@ class Hit:
     image_path: str
     product_url: str
     doc_text: str
+    image_url: str = ""
 
 
 def rrf(rankings: list[list[str]], k: int = RRF_K) -> dict[str, float]:
@@ -81,9 +84,11 @@ class Retriever:
                 main_category=meta["main_category"],
                 leaf_category=meta["leaf_category"],
                 price=meta["price"] if meta["price"] >= 0 else None,
-                image_path=meta["image_path"],
+                # paths are stored absolute at index time; re-anchor them so a moved or copied repo works
+                image_path=str(config.IMAGE_DIR / Path(meta["image_path"]).name) if meta["image_path"] else "",
                 product_url=meta["product_url"],
                 doc_text=doc,
+                image_url=meta.get("image_url", ""),
             ))
         return hits
 

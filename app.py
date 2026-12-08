@@ -147,6 +147,11 @@ def retrieval_results() -> dict:
     return json.loads(path.read_text()) if path.exists() else {}
 
 
+def img_src(h) -> str:
+    """Local photo as a data URI, else the original Amazon URL (the hosted demo ships no photos)."""
+    return img_data_uri(h.image_path) or getattr(h, "image_url", "") or ""
+
+
 @st.cache_data(show_spinner=False, max_entries=512)
 def img_data_uri(path: str) -> str:
     p = Path(path) if path else None
@@ -195,7 +200,7 @@ def badges_html(resp) -> str:
 def cards_html(products: list, highlight_first: bool) -> str:
     cards = []
     for i, h in enumerate(products):
-        uri = img_data_uri(h.image_path)
+        uri = esc(img_src(h))
         img = f'<img src="{uri}" alt="">' if uri else '<span style="color:#8A7A6B">No image</span>'
         cat = h.leaf_category or h.main_category or "Product"
         link = f'<a href="{esc(h.product_url)}" target="_blank">View listing</a>' if h.product_url else ""
@@ -209,7 +214,7 @@ def cards_html(products: list, highlight_first: bool) -> str:
 
 
 def spotlight_html(h) -> str:
-    uri = img_data_uri(h.image_path)
+    uri = esc(img_src(h))
     cat = h.leaf_category or h.main_category or ""
     return (f'<div class="spot"><img src="{uri}" alt=""><div><div class="cat">{esc(cat)}</div>'
             f'<div class="name">{esc(h.name)}</div><div class="price">{price_text(h.price)}</div></div></div>')
