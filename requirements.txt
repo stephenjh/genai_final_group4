@@ -10,8 +10,15 @@ tqdm>=4.66
 kagglehub>=0.3
 
 # CLIP embeddings
-torch>=2.2
+# On Linux (Streamlit Community Cloud) pull the CPU-only torch build: the default PyPI wheel drags in
+# ~3 GB of CUDA libraries the host can't use. Linux users with a GPU: pip install torch separately.
+torch>=2.2; sys_platform != "linux"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp311-cp311-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and python_version == "3.11"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and python_version == "3.12"
+torch @ https://download.pytorch.org/whl/cpu/torch-2.14.1%2Bcpu-cp313-cp313-manylinux_2_28_x86_64.whl ; sys_platform == "linux" and python_version == "3.13"
+torch>=2.2; sys_platform == "linux" and (python_version < "3.11" or python_version > "3.13")
 transformers>=4.40
+huggingface_hub>=0.24
 
 # Vector store
 chromadb>=0.5

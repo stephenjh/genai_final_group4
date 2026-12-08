@@ -126,6 +126,12 @@ div[data-testid="stButton"] > button { border-radius: 12px; }
 # Cached resources
 # ------------------------------------------------------------------------------------------------
 
+@st.cache_resource(show_spinner="First start: downloading and building the product index (about a minute)...")
+def ensure_data() -> None:
+    from mmrag.index import ensure_index
+    ensure_index()
+
+
 @st.cache_resource(show_spinner="Loading CLIP, the product index and the LLM client...")
 def get_bot() -> ProductChatbot:
     return ProductChatbot()
@@ -448,6 +454,7 @@ def sidebar() -> tuple[str, bool]:
 
 def main() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
+    ensure_data()  # before anything reads data/: catalog_stats() caches whatever it finds
     st.session_state.setdefault("messages", [])
     st.session_state.setdefault("pending", None)
 
