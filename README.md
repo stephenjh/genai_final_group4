@@ -41,7 +41,7 @@ python -m pytest           # unit tests for cleaning, ranking, fusion, chat logi
 ### Chat (LLM stage)
 
 The answering model is **gpt-oss-20b**, an open-weight model (Apache 2.0), served through Groq's
-OpenAI-compatible API. Put your key in `.env` (git-ignored):
+OpenAI-compatible API. Put your key in `.env` (git-ignored; `.env.example` lists every option):
 
 ```bash
 echo 'GROQ_API_KEY=gsk_...' > .env
@@ -190,15 +190,15 @@ See [reports/data_report.md](reports/data_report.md) for the numbers.
 
 ## Baseline results
 
-Results for CLIP ViT-B/32 on 9,893 products. Full table: [reports/retrieval_eval.md](reports/retrieval_eval.md).
+Results for CLIP ViT-B/32 on 9,892 products. Full table: [reports/retrieval_eval.md](reports/retrieval_eval.md).
 
 | Query -> Index | R@1 | R@5 | R@10 |
 |---|---|---|---|
 | Product title -> photos | 0.350 | 0.588 | 0.681 |
 | Product photo -> text | 0.393 | 0.638 | 0.725 |
 | Unseen photo (user upload) -> photos | 0.432 | 0.556 | 0.603 |
-| Unseen photo -> RRF(photos, text) | 0.392 | 0.602 | 0.690 |
-| Feature sentence, no product name -> RRF(photos, text) | 0.214 | 0.359 | 0.414 |
+| Unseen photo -> RRF(photos, text) | 0.391 | 0.606 | 0.691 |
+| Feature sentence, no product name -> RRF(photos, text) | 0.211 | 0.350 | 0.410 |
 
 What the numbers say:
 

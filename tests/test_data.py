@@ -26,10 +26,12 @@ def test_parse_description_strips_return_policy_and_shipping():
         "show up to 2 reviews by default Kit contains 35 parts."
     )
     assert parse_description(raw) == "Kit contains 35 parts."
+    mid = "Color:Blue show up to 2 reviews by default Look how cute | 4.2ounces(Viewshippingratesandpolicies)"
+    assert parse_description(mid) == "Color:Blue Look how cute"
 
 
 def test_parse_specs_normalizes_squashed_keys():
-    raw = "ProductDimensions:8.7x3.9x3.4inches|ShippingWeight:1.4pounds(View shipping rates and policies)|#474 in Toys"
+    raw = "ProductDimensions:8.7x3.9x3.4inches|ShippingWeight:1.4pounds(Viewshippingratesandpolicies)|#474 in Toys"
     assert parse_specs(raw) == {"Product dimensions": "8.7x3.9x3.4inches", "Shipping weight": "1.4pounds"}
 
 

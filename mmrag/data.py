@@ -20,8 +20,9 @@ from mmrag import config
 PLACEHOLDER_IMAGE_MARKERS = ("transparent-pixel",)
 ABOUT_BOILERPLATE = {"make sure this fits by entering your model number."}
 TECH_BOILERPLATE_PREFIXES = ("go to your orders",)
-REVIEWS_PREFIX = "show up to 2 reviews by default"
-SHIPPING_NOTE = "(View shipping rates and policies)"
+# Both phrases also appear mid-text and with spaces squashed out ("(Viewshippingratesandpolicies)").
+REVIEWS_RE = re.compile(r"show\s*up\s*to\s*2\s*reviews\s*by\s*default", re.IGNORECASE)
+SHIPPING_NOTE_RE = re.compile(r"\(\s*view\s*shipping\s*rates\s*and\s*policies\s*\)", re.IGNORECASE)
 
 # Spec keys arrive with inconsistent spacing ("Item model number" vs "Itemmodelnumber"),
 # so they are matched on a squashed lowercase form.
@@ -87,10 +88,9 @@ def parse_description(value) -> str:
         return ""
     kept = []
     for part in value.split("|"):
-        part = normalize_text(part)
-        if part.lower().startswith(REVIEWS_PREFIX):
-            part = part[len(REVIEWS_PREFIX):].strip()
-        if not part or part.lower().startswith(TECH_BOILERPLATE_PREFIXES) or SHIPPING_NOTE in part:
+        part = normalize_text(REVIEWS_RE.sub(" ", part))
+        # segments carrying the shipping note are bare weight lines ("13.4 ounces (View shipping ...)")
+        if not part or part.lower().startswith(TECH_BOILERPLATE_PREFIXES) or SHIPPING_NOTE_RE.search(part):
             continue
         kept.append(part)
     return " ".join(kept)
@@ -105,7 +105,7 @@ def parse_specs(value) -> dict[str, str]:
         if not sep:
             continue
         label = SPEC_KEYS.get(re.sub(r"\s+", "", key).lower())
-        val = normalize_text(val.replace(SHIPPING_NOTE, ""))
+        val = normalize_text(SHIPPING_NOTE_RE.sub("", val))
         if label and val and label not in specs:
             specs[label] = val
     return specs
