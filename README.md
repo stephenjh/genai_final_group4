@@ -4,8 +4,9 @@ A chatbot that answers product questions from text **and** images, built on the
 [Amazon Product Dataset 2020](https://www.kaggle.com/datasets/promptcloud/amazon-product-dataset-2020),
 CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 
-**Live demo: [SPACE_URL](SPACE_URL)**. No setup needed. The catalog is mostly toys, so try LEGO,
-Funko, Barbie or Hot Wheels, or attach a product photo with the **+** in the chat box.
+**Live demo: coming soon** (Hugging Face Space; see [Deployment](#deployment)). No setup needed. The
+catalog is mostly toys, so try LEGO, Funko, Barbie or Hot Wheels, or attach a product photo with the
+**+** in the chat box.
 
 ## Pipeline
 
