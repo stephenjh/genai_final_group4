@@ -303,13 +303,27 @@ def format_context(groups: list[tuple[str, str | bool, list]], max_chars: int = 
 # The chatbot
 # --------------------------------------------------------------------------------------------------
 
+# How the answer prompts tell the LLM to decline ("we don't carry it in our catalog", "we couldn't find this
+# item in our catalog", "no picture is shown"). Kept narrow: "doesn't mention" / "don't have details" are
+# normal answers about a product we do carry.
+_DECLINE_RE = re.compile(
+    r"\b(?:don['’]?t|do not|doesn['’]?t|does not)\s+(?:currently\s+)?(?:carry|stock|sell)\b"
+    r"|\bnot (?:in|part of) our catalog\b|\bcouldn['’]?t find\b|\bcould not find\b|\bno picture is shown\b",
+    re.IGNORECASE,
+)
+
+
+def is_decline(answer: str) -> bool:
+    return bool(_DECLINE_RE.search(answer))
+
+
 @dataclass
 class ChatResponse:
     answer: str
     intent: str
     products: list            # retrieved Hits, in the order given to the LLM
     show_images: bool         # UI should display products[0].image_path prominently
-    in_catalog: bool          # every requested product cleared the not-in-catalog threshold
+    in_catalog: bool          # every requested product cleared the threshold AND the LLM didn't decline
     search_queries: list[str]
     similarities: list[float]
     prompt_style: str
@@ -369,8 +383,12 @@ class ProductChatbot:
                 if h.product_id not in seen:
                     seen.add(h.product_id)
                     products.append(h)
-        in_catalog = "weak" not in levels
-        match_level = "weak" if "weak" in levels else "possible" if "possible" in levels else "strong"
+        # The similarity gate is set low so real products are rarely refused; lookalikes that slip through
+        # ("Samsung Galaxy S21" -> a toy phone) are caught by the LLM, which is told to decline them.
+        gate_in_catalog = "weak" not in levels
+        declined = is_decline(answer)
+        in_catalog = gate_in_catalog and not declined
+        match_level = ("weak" if not in_catalog else "possible" if "possible" in levels else "strong")
         return ChatResponse(
             answer=answer,
             intent=intent,
@@ -383,7 +401,8 @@ class ProductChatbot:
             search_queries=queries,
             similarities=sims,
             prompt_style=style,
-            debug={"context": context, "messages": messages},
+            debug={"context": context, "messages": messages, "gate_in_catalog": gate_in_catalog,
+                   "llm_declined": declined},
             match_level=match_level,
         )
 
