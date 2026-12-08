@@ -19,6 +19,10 @@ IMAGE_MANIFEST = PROCESSED_DIR / "image_manifest.parquet"
 
 CLIP_MODEL = "openai/clip-vit-base-patch32"
 
+# Public Hugging Face dataset holding data/embeddings (catalog + CLIP vectors). A fresh clone or the
+# hosted demo downloads it on first start instead of re-running stages 1-3.
+INDEX_DATASET = "stephenjh/genai-final-group4-index"
+
 # Images reused by more than this many products are banners/placeholders, not product photos.
 MAX_PRODUCTS_PER_IMAGE = 3
 # Images downloaded per product: index 0 is the indexed photo, index 1 is a held-out view for eval.

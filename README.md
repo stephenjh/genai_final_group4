@@ -4,7 +4,7 @@ A chatbot that answers product questions from text **and** images, built on the
 [Amazon Product Dataset 2020](https://www.kaggle.com/datasets/promptcloud/amazon-product-dataset-2020),
 CLIP embeddings, a vector database, an LLM, and a Streamlit UI.
 
-**Live demo: coming soon** (Hugging Face Space; see [Deployment](#deployment)). No setup needed. The
+**Live demo: coming soon** (Streamlit Community Cloud; see [Deployment](#deployment)). No setup needed. The
 catalog is mostly toys, so try LEGO, Funko, Barbie or Hot Wheels, or attach a product photo with the
 **+** in the chat box.
 
@@ -30,7 +30,7 @@ flowchart LR
 | 5 | LLM chat: query planning, not-in-catalog gate, zero/few/multi-shot prompts | [`mmrag/chat.py`](mmrag/chat.py) | | |
 | 6 | Answer evaluation per prompt style (automatic checks + LLM judge) | `mmrag/eval_chat.py`* | | [chat_eval.md](reports/chat_eval.md) |
 | UI | Streamlit app: Chat, Prompt lab, How it works | [`app.py`](app.py) | | |
-| Deploy | Hugging Face Space build | [`deploy/`](deploy/) | | |
+| Deploy | Streamlit Community Cloud; index downloaded from a Hugging Face dataset | [`mmrag/index.py`](mmrag/index.py) `ensure_index` | | |
 
 Shared settings (paths, model names, thresholds) are in [`mmrag/config.py`](mmrag/config.py). Unit tests
 are in [`tests/`](tests/). The research report is shared separately.
@@ -152,17 +152,29 @@ Each turn goes through four steps:
 
 ## Deployment
 
-The live demo runs on a free Hugging Face Space (Docker, CPU). To redeploy after changing the code or
-rebuilding the index, add `HF_TOKEN` (a write token) and `GROQ_API_KEY` to `.env` and run:
+The live demo runs on Streamlit Community Cloud (free) straight from this repo's `main` branch, and
+redeploys on every push.
+
+- **Index:** `data/` is git-ignored, so the saved CLIP embeddings and catalog (about 55 MB) live in a
+  public Hugging Face dataset, [`stephenjh/genai-final-group4-index`](https://huggingface.co/datasets/stephenjh/genai-final-group4-index).
+  On first start the app downloads them and builds Chroma (`mmrag.index.ensure_index`, about 20 s).
+  This also means a fresh clone can run `streamlit run app.py` without stages 1-3.
+- **Photos:** where a photo isn't on disk, the app shows the product's original Amazon image URL, so the
+  700 MB of downloaded photos are never uploaded.
+- **Torch:** `requirements.txt` pins the CPU-only torch build on Linux; the default wheel pulls in about
+  3 GB of CUDA libraries the host can't use.
+- **Groq key:** set as `GROQ_API_KEY` in the app's Secrets on Streamlit Cloud. Everyone using the demo
+  shares that key's free-tier limit of about 200k tokens per day.
+
+After re-running `python -m mmrag.index`, publish the new index (needs `HF_TOKEN` with write access in `.env`):
 
 ```bash
-python deploy/push_space.py
+python -m mmrag.index --publish
 ```
 
-The script uploads the code, reports and `data/embeddings/` (about 55 MB). The Space rebuilds Chroma
-from the embeddings when the image builds, and shows product photos from their original Amazon URLs,
-so the 700 MB of downloaded photos are not uploaded. The Groq key is stored as a Space secret. Everyone
-using the demo shares that key's free-tier limit of about 200k tokens per day.
+To set up the app from scratch: on [share.streamlit.io](https://share.streamlit.io), create an app from
+`stephenjh/genai_final_group4`, branch `main`, main file `app.py`; under Advanced settings pick Python
+3.12 and paste `GROQ_API_KEY = "gsk_..."` into Secrets.
 
 ## Design decisions
 

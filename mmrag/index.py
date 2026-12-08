@@ -2,6 +2,7 @@
 
 Run:  python -m mmrag.index               # embed everything and build Chroma
       python -m mmrag.index --from-saved  # rebuild Chroma from data/embeddings only
+      python -m mmrag.index --publish     # upload data/embeddings to the Hugging Face dataset
 Writes data/embeddings/*.npy (used by the evaluation) and a persistent Chroma DB in data/chroma/
 with two collections that share product ids:
   - product_text:  CLIP text embedding of `clip_text`; document = full `doc_text` for the LLM
@@ -22,6 +23,7 @@ from mmrag.embed import get_encoder
 
 TEXT_COLLECTION = "product_text"
 IMAGE_COLLECTION = "product_image"
+SAVED_FILES = ("catalog.parquet", "text.npy", "image.npy")  # what the app needs; also in config.INDEX_DATASET
 
 
 def resolve_images(products: pd.DataFrame) -> pd.DataFrame:
@@ -91,16 +93,46 @@ def load_catalog() -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
 
 def build_from_saved() -> None:
     """Rebuild only the Chroma DB from catalog.parquet + saved embeddings (no CLIP, no images).
-    Used by the hosted demo, which ships the embeddings instead of the 700 MB of photos."""
+    Used by the hosted demo, which downloads the embeddings instead of the 700 MB of photos."""
     products = pd.read_parquet(config.EMBED_DIR / "catalog.parquet")
     emb = {k: np.load(config.EMBED_DIR / f"{k}.npy") for k in ("text", "image")}
     build_chroma(products, emb)
     print(f"Rebuilt {config.CHROMA_DIR} for {len(products):,} products from saved embeddings")
 
 
+def ensure_index() -> None:
+    """Make sure the Chroma collections exist. On a fresh clone or the hosted demo, download the
+    saved embeddings from config.INDEX_DATASET and build Chroma from them (~1 min, once)."""
+    if {TEXT_COLLECTION, IMAGE_COLLECTION} <= {c.name for c in get_client().list_collections()}:
+        return
+    missing = [f for f in SAVED_FILES if not (config.EMBED_DIR / f).exists()]
+    if missing:
+        from huggingface_hub import hf_hub_download
+        for f in missing:
+            hf_hub_download(config.INDEX_DATASET, f, repo_type="dataset", local_dir=config.EMBED_DIR)
+    build_from_saved()
+
+
+def publish_index() -> None:
+    """Upload data/embeddings to config.INDEX_DATASET (needs HF_TOKEN with write access)."""
+    from dotenv import load_dotenv
+    from huggingface_hub import HfApi
+
+    load_dotenv(config.REPO_ROOT / ".env")
+    api = HfApi()  # reads HF_TOKEN from the environment
+    api.create_repo(config.INDEX_DATASET, repo_type="dataset", exist_ok=True)
+    for f in SAVED_FILES:
+        api.upload_file(path_or_fileobj=config.EMBED_DIR / f, path_in_repo=f,
+                        repo_id=config.INDEX_DATASET, repo_type="dataset")
+    print(f"Published {', '.join(SAVED_FILES)} to https://huggingface.co/datasets/{config.INDEX_DATASET}")
+
+
 def main() -> None:
     if "--from-saved" in sys.argv[1:]:
         build_from_saved()
+        return
+    if "--publish" in sys.argv[1:]:
+        publish_index()
         return
     products = resolve_images(load_products())
     print(f"Embedding {len(products):,} products with {config.CLIP_MODEL}")
