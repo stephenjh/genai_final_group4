@@ -92,7 +92,7 @@ python -m mmrag.chat                      # interactive, multi-turn
 ### Response evaluation
 
 ```bash
-python -m mmrag.eval_chat                          # 31 cases x 3 prompt styles, ~20 min on Groq's free tier
+python -m mmrag.eval_chat                          # 31 cases x 3 prompt styles; cached answers are reused
 python -m mmrag.eval_chat --styles few_shot --n 1  # quick smoke run: 1 case per question type
 python -m mmrag.eval_chat --report-only            # rebuild the report from cached answers
 ```
@@ -130,9 +130,10 @@ The app has three tabs:
 For Llama 3.1 8B locally with Ollama: `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=llama3.1:8b`.
 Groq retired its Llama chat models on our account, which is why the default is gpt-oss-20b.
 
-**Rate limits:** Groq's free tier allows about 200k tokens per day per model. A full evaluation run
-(93 answers) uses roughly that much, so don't run it on the same day as a live demo, or point
-`.env` at a second key or at Ollama for one of them.
+**Rate limits:** Groq's free tier allows about 200k tokens per model over a rolling 24 hours. A full
+evaluation run (93 answers) uses roughly that much, so on a free key it can't share a day with a live
+demo; point `.env` at a second key or at Ollama, or use a paid key (our demo key is on Groq's Dev tier,
+where the whole run costs a few cents).
 
 ```python
 from mmrag.chat import ProductChatbot
@@ -169,7 +170,8 @@ redeploys on every push.
 - **Torch:** `requirements.txt` pins the CPU-only torch build on Linux; the default wheel pulls in about
   3 GB of CUDA libraries the host can't use.
 - **Groq key:** set as `GROQ_API_KEY` in the app's Secrets on Streamlit Cloud. Everyone using the demo
-  shares that key's free-tier limit of about 200k tokens per day.
+  shares that key's limits. Ours is on Groq's paid Dev tier (about $0.001 per chat turn), because the
+  free tier's ~200k tokens per rolling 24 hours ran out during evaluation.
 
 After re-running `python -m mmrag.index`, publish the new index (needs `HF_TOKEN` with write access in `.env`):
 
@@ -272,22 +274,26 @@ Full tables and failures: [reports/chat_eval.md](reports/chat_eval.md).
 
 | Metric | Zero-shot | Few-shot | Multi-shot |
 |---|---|---|---|
-| Relevance (1-5) | 4.48 | 4.84 | pending* |
-| Faithfulness (1-5) | 4.65 | 5.00 | pending* |
-| Right product reached the LLM | 64% | 64% | |
-| Exact price in the answer | 88% | 88% | |
-| Picture request showed the right photo | 2 of 4 | 2 of 4 | |
-| Uploaded photo matched first try | 2 of 5 | 2 of 5 | |
-| Correct decline (not in catalog) | 6 of 6 | 6 of 6 | |
-| Wrong decline (in catalog, text questions) | 10% | 5% | |
-| Avg seconds per question | 10.1 | 9.8 | |
+| Relevance (1-5) | 4.48 | **4.84** | 4.42 |
+| Faithfulness (1-5) | 4.65 | **5.00** | 4.61 |
+| Right product reached the LLM | 64% | 64% | 64% |
+| Exact price in the answer | 88% | 88% | 88% |
+| Picture request showed the right photo | 2 of 4 | 2 of 4 | 2 of 4 |
+| Uploaded photo matched first try | 2 of 5 | 2 of 5 | 2 of 5 |
+| Correct decline (not in catalog) | 6 of 6 | 6 of 6 | 6 of 6 |
+| Wrong decline (in catalog, text questions) | 10% | **5%** | 20% |
+| Avg seconds per question | 10.1 | 9.8 | n/a* |
 
-\* Multi-shot uses the most tokens per answer, and Groq's free tier allows about 200k tokens a day,
-shared with the live demo. Run `python -m mmrag.eval_chat` on a day without a demo to add it; cached
-zero- and few-shot answers are reused.
+\* Multi-shot's last 12 answers ran after we moved the key to Groq's faster paid tier (about 0.4 s
+each instead of about 10 s), so its timing isn't comparable.
 
 - **Few-shot is the best default:** higher relevance and faithfulness than zero-shot, and half the wrong
   declines. Its two worked examples (an answer and a polite decline) are enough to set the format.
+- **More examples made it worse:** multi-shot's five examples scored no better than zero-shot and
+  wrongly said "we don't carry it" for 4 of 20 in-catalog questions (few-shot: 1). Comparisons
+  suffered most (3.0 relevance vs 4.2): when one of two products was a weak match, it declined the whole
+  question instead of answering for the product it found. Its extra decline and missing-detail
+  examples seem to tip the model toward refusing.
 - **Retrieval sets the ceiling:** the right product reached the LLM for 64% of questions, identically
   across prompt styles. The misses are near-duplicate listings (a costume in two variants) and
   shortened product names; keyword search on titles is the obvious next step.

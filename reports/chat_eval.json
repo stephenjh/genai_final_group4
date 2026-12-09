@@ -33,6 +33,21 @@
       "Avg seconds per case": 9.774516129032257,
       "Errors": 0.0,
       "Cases": 31.0
+    },
+    "multi_shot": {
+      "Answer relevance (1-5)": 4.419354838709677,
+      "Faithfulness (1-5)": 4.612903225806452,
+      "Retrieval hit": 0.64,
+      "Price correct": 0.875,
+      "Picture shown correctly": 0.5,
+      "Photo top-1 correct": 0.4,
+      "Photo overclaim (lower is better)": 0.2,
+      "Correct decline (out of catalog)": 1.0,
+      "False decline (in catalog, lower is better)": 0.2,
+      "Gate flagged out-of-catalog": 0.8333333333333334,
+      "Avg seconds per case": 9.421612903225807,
+      "Errors": 0.0,
+      "Cases": 31.0
     }
   },
   "by_type": {
@@ -101,6 +116,43 @@
       },
       "photo": {
         "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 5
+      },
+      "out_of_catalog": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 6
+      }
+    },
+    "multi_shot": {
+      "detail": {
+        "relevance": 4.0,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "price": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "followup": {
+        "relevance": 5.0,
+        "faithfulness": 5.0,
+        "n": 4
+      },
+      "compare": {
+        "relevance": 3.0,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "show_image": {
+        "relevance": 4.0,
+        "faithfulness": 4.0,
+        "n": 4
+      },
+      "photo": {
+        "relevance": 4.6,
         "faithfulness": 5.0,
         "n": 5
       },
