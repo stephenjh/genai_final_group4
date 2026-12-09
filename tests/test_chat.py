@@ -15,6 +15,7 @@ from mmrag.chat import (
     format_context,
     is_decline,
     parse_queries,
+    pictured_product,
 )
 
 
@@ -238,3 +239,16 @@ def test_llm_decline_overrides_similarity_gate():
     assert r.debug["gate_in_catalog"] and r.debug["llm_declined"]
     assert not r.in_catalog and r.match_level == "weak" and not r.show_images
 
+
+
+def test_pictured_product_picks_the_named_entry_not_the_first():
+    hits = CATALOG["lego"]  # [Millennium Falcon, X-Wing]
+    assert pictured_product("Here is a picture of **LEGO X-Wing**:\nIt has...", hits).product_id == "p2"
+    assert pictured_product("Here is a picture of the LEGO Millennium Falcon: ...", hits).product_id == "p1"
+    assert pictured_product("Here is a picture of the Death Star:", hits) is None
+    assert pictured_product("We don't carry that, so no picture is shown.", hits) is None
+
+
+def test_show_image_spotlights_the_product_the_answer_names():
+    r = bot(answer="Here is a picture of **LEGO X-Wing**: a small starfighter.").ask("show me a picture of the lego x-wing")
+    assert r.show_images and r.products[0].product_id == "p2"

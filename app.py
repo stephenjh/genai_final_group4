@@ -148,6 +148,12 @@ def catalog_stats() -> dict:
 
 
 @st.cache_data(show_spinner=False)
+def chat_eval_results() -> dict:
+    path = config.REPORTS_DIR / "chat_eval.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+@st.cache_data(show_spinner=False)
 def retrieval_results() -> dict:
     path = config.REPORTS_DIR / "retrieval_eval.json"
     return json.loads(path.read_text()) if path.exists() else {}
@@ -434,6 +440,16 @@ def how_it_works_tab() -> None:
                                         "R@1": bar("R@1"), "R@5": bar("R@5"), "R@10": bar("R@10")})
             st.caption("Share of queries whose correct product appears in the top k results "
                        f"(CLIP ViT-B/32, {res.get('catalog_size', 0):,} products).")
+
+    st.markdown("### Answer quality by prompting technique")
+    chart = config.REPORTS_DIR / "chat_eval.png"
+    summary = chat_eval_results()
+    if chart.exists() and summary.get("overall"):
+        st.image(str(chart), width="stretch")
+        n = int(max(o.get("Cases") or 0 for o in summary["overall"].values()))
+        st.caption(f"{n} generated test questions per technique, answered by {summary.get('answer_model', 'the LLM')} "
+                   f"and judged by {summary.get('judge_model', 'a larger LLM')}. Full tables and failures: "
+                   "reports/chat_eval.md (python -m mmrag.eval_chat).")
 
 
 # ------------------------------------------------------------------------------------------------

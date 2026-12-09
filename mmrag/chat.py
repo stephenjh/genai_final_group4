@@ -194,6 +194,8 @@ Rules:
   state it as certain, and mention the other candidates.
 - If a detail (battery life, size, age range, ...) is not in the entry, say the listing doesn't mention it.
 - Use exact product names and prices from CONTEXT. Do not invent specifications.
+- The listings have no stock or shipping information. Never say an item is "in stock" or "available now";
+  say only that we carry it.
 - Be concise: 2-5 sentences, or short bullets for comparisons."""
 
 INTENT_NOTES = {
@@ -207,9 +209,12 @@ INTENT_NOTES = {
         "don't invent step-by-step instructions."
     ),
     "show_image": (
-        "The shopper asked to see a picture. The store's app displays the photo of product [1] next to your "
-        "reply, so start with \"Here is a picture of <exact product name>:\" and add 1-2 sentences on its key "
-        "features. If the match is weak, say we don't carry that product and that no picture is shown."
+        "The shopper asked to see a picture. The store's app displays a product photo next to your "
+        "reply: the photo of the entry you name. First find the entry that really is what the shopper named: "
+        "the same brand and the same kind of item, not just a shared word (a toy tire is not a car tire). If "
+        "there is one, start with \"Here is a picture of <its exact product name>:\" and add 1-2 sentences on "
+        "its key features. If none is, or the match is weak, say we don't carry that product and that no "
+        "picture is shown; you may suggest one alternative."
     ),
 }
 
@@ -317,12 +322,36 @@ def is_decline(answer: str) -> bool:
     return bool(_DECLINE_RE.search(answer))
 
 
+_PICTURE_RE = re.compile(r"here is a picture of\s*(.+?)\s*(?::|\n|$)", re.IGNORECASE)
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def pictured_product(answer: str, products: list):
+    """The retrieved product the answer says it is showing ("Here is a picture of <name>:"), or None.
+    The LLM may pick any entry, not only [1], so the app must show that entry's photo."""
+    m = _PICTURE_RE.search(answer.lstrip(" *\"'"))
+    if not m:
+        return None
+    named = _norm(m.group(1))
+    if not named:
+        return None
+    exact = [h for h in products if _norm(h.name) == named]
+    if exact:
+        return exact[0]
+    # names get shortened or truncated; take the longest product name that contains / is contained in it
+    partial = [h for h in products if (n := _norm(h.name)) and (named in n or n in named)]
+    return max(partial, key=lambda h: len(_norm(h.name))) if partial else None
+
+
 @dataclass
 class ChatResponse:
     answer: str
     intent: str
     products: list            # retrieved Hits, in the order given to the LLM
-    show_images: bool         # UI should display products[0].image_path prominently
+    show_images: bool         # UI should display products[0] (the product the answer names) prominently
     in_catalog: bool          # every requested product cleared the threshold AND the LLM didn't decline
     search_queries: list[str]
     similarities: list[float]
@@ -383,6 +412,10 @@ class ProductChatbot:
                 if h.product_id not in seen:
                     seen.add(h.product_id)
                     products.append(h)
+        pictured = pictured_product(answer, products) if intent == "show_image" else None
+        if pictured is not None:  # the spotlight shows products[0], so put the named product first
+            products.remove(pictured)
+            products.insert(0, pictured)
         # The similarity gate is set low so real products are rarely refused; lookalikes that slip through
         # ("Samsung Galaxy S21" -> a toy phone) are caught by the LLM, which is told to decline them.
         gate_in_catalog = "weak" not in levels
@@ -393,10 +426,9 @@ class ProductChatbot:
             answer=answer,
             intent=intent,
             products=products,
-            # Two checks: the similarity gate, and the LLM confirming it found the product (it is told to
-            # open with "Here is a picture of ..." only then). The gate alone lets some lookalikes through.
-            show_images=intent == "show_image" and in_catalog and bool(products)
-            and answer.lower().lstrip(" *\"'").startswith("here is a picture"),
+            # Two checks: the similarity gate, and the LLM naming a retrieved product after "Here is a
+            # picture of" (it is told to only when one matches). The gate alone lets some lookalikes through.
+            show_images=intent == "show_image" and in_catalog and pictured is not None,
             in_catalog=in_catalog,
             search_queries=queries,
             similarities=sims,
