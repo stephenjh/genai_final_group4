@@ -28,14 +28,12 @@ flowchart LR
 | 3 | Embed text and photos with CLIP; build ChromaDB | [`mmrag/embed.py`](mmrag/embed.py), [`mmrag/index.py`](mmrag/index.py) | `data/embeddings/`, `data/chroma/` | |
 | 4 | Search (text and/or photo, RRF fusion) and Recall@1/5/10 | [`mmrag/retrieve.py`](mmrag/retrieve.py), [`mmrag/evaluate.py`](mmrag/evaluate.py) | | [retrieval_eval.md](reports/retrieval_eval.md) |
 | 5 | LLM chat: query planning, not-in-catalog gate, zero/few/multi-shot prompts | [`mmrag/chat.py`](mmrag/chat.py) | | |
-| 6 | Answer evaluation per prompt style (automatic checks + LLM judge) | `mmrag/eval_chat.py`* | | [chat_eval.md](reports/chat_eval.md) |
+| 6 | Answer evaluation per prompt style (automatic checks + LLM judge) | [`mmrag/eval_chat.py`](mmrag/eval_chat.py) | `reports/chat_eval_runs.jsonl` | [chat_eval.md](reports/chat_eval.md) |
 | UI | Streamlit app: Chat, Prompt lab, How it works | [`app.py`](app.py) | | |
 | Deploy | Streamlit Community Cloud; index downloaded from a Hugging Face dataset | [`mmrag/index.py`](mmrag/index.py) `ensure_index` | | |
 
 Shared settings (paths, model names, thresholds) are in [`mmrag/config.py`](mmrag/config.py). Unit tests
 are in [`tests/`](tests/). The research report is shared separately.
-
-\* `eval_chat.py` produced the committed chat report but has not been committed to the repo yet.
 
 ## Setup
 
@@ -94,11 +92,13 @@ python -m mmrag.chat                      # interactive, multi-turn
 ### Response evaluation
 
 ```bash
-python -m mmrag.eval_chat                         # ~30 cases x 3 prompt styles, ~15-30 min on Groq's free tier
-python -m mmrag.eval_chat --styles few_shot --n 2 # quick smoke run
+python -m mmrag.eval_chat                          # 31 cases x 3 prompt styles, ~20 min on Groq's free tier
+python -m mmrag.eval_chat --styles few_shot --n 1  # quick smoke run: 1 case per question type
+python -m mmrag.eval_chat --report-only            # rebuild the report from cached answers
 ```
 
-Test cases are generated from real catalog products, so the expected product and price are known.
+The 31 test cases in `reports/chat_eval_cases.json` were generated once from real catalog products, so the
+expected product and price are known.
 The case types are product details, price, a follow-up ("how much is it?"), a comparison, "show me a
 picture", an unseen product photo, and out-of-catalog products. Each case is scored in two ways:
 - **Automatic checks:** retrieval hit, exact price, the right picture shown, photo top-1, and
@@ -107,8 +107,10 @@ picture", an unseen product photo, and out-of-catalog products. Each case is sco
   relevance and faithfulness to the retrieved listings (1-5) and whether the bot declined.
 
 Results go to `reports/chat_eval.md`, `.json` and `.png`. The chart also appears in the app's
-How it works tab. Answers are cached in `reports/chat_eval_runs.jsonl`, so an interrupted run resumes
-where it stopped.
+How it works tab. Answers are cached in `reports/chat_eval_runs.jsonl`, tagged with a hash of the prompts
+and thresholds: a rerun skips answers made with the same prompts, so a run stopped by Groq's daily token
+limit resumes where it stopped, and changing a prompt re-runs everything. Query planning is shared
+across prompt styles, so retrieval is identical and only the answer prompt differs.
 
 ### Web app
 
@@ -148,7 +150,10 @@ Each turn goes through four steps:
 3. **Retrieve:** a CLIP search runs for each query. The raw cosine similarity of the best match marks it
    as a strong or weak match. RRF scores can't do this, because they only rank items against each other.
 4. **Answer:** the LLM answers only from the retrieved entries. Weak matches are presented as "not in
-   our catalog" plus alternatives, never as the requested product.
+   our catalog" plus alternatives, never as the requested product. The threshold is deliberately loose,
+   so the LLM is the second check: if its answer declines ("we don't carry ..."), the app shows "Not in
+   our catalog" even when the threshold passed. For picture requests the LLM must name an entry of the
+   same brand and kind of item; the app shows that entry's photo, or none.
 
 ## Deployment
 
@@ -262,24 +267,37 @@ Calibrated with `python -m mmrag.chat --calibrate` and set in `mmrag/config.py`:
 
 ## Response evaluation results
 
-`python -m mmrag.eval_chat`: 31 generated questions x 3 prompting techniques, judged by gpt-oss-120b.
+`python -m mmrag.eval_chat`: 31 generated questions per prompting technique, judged by gpt-oss-120b.
 Full tables and failures: [reports/chat_eval.md](reports/chat_eval.md).
 
 | Metric | Zero-shot | Few-shot | Multi-shot |
 |---|---|---|---|
-| Relevance (1-5) | 4.39 | 4.42 | 4.28 |
-| Faithfulness (1-5) | 4.77 | 4.84 | 4.48 |
-| Correct decline (not in catalog) | 83% | 83% | not scored* |
-| Wrong decline (in catalog) | 10% | 10% | 10% |
-| Avg seconds per question | 10.1 | 11.1 | 14.5 |
+| Relevance (1-5) | 4.48 | 4.84 | pending* |
+| Faithfulness (1-5) | 4.65 | 5.00 | pending* |
+| Right product reached the LLM | 64% | 64% | |
+| Exact price in the answer | 88% | 88% | |
+| Picture request showed the right photo | 2 of 4 | 2 of 4 | |
+| Uploaded photo matched first try | 2 of 5 | 2 of 5 | |
+| Correct decline (not in catalog) | 6 of 6 | 6 of 6 | |
+| Wrong decline (in catalog, text questions) | 10% | 5% | |
+| Avg seconds per question | 10.1 | 9.8 | |
 
-\* Multi-shot's 6 out-of-catalog cases hit Groq's daily token limit; rerun `python -m mmrag.eval_chat` to fill them in.
+\* Multi-shot uses the most tokens per answer, and Groq's free tier allows about 200k tokens a day,
+shared with the live demo. Run `python -m mmrag.eval_chat` on a day without a demo to add it; cached
+zero- and few-shot answers are reused.
 
-- **Few-shot is the best default.** Multi-shot's longer prompt was slower and more cautious, twice
-  refusing products that had been retrieved.
-- **Retrieval sets the ceiling:** the right product reached the LLM for 60% of questions and the
-  correct picture was shown for 1 of 4 picture requests, identically across prompt styles.
-- **Known failure:** "show me a picture of the Michelin car tires" showed a toy tire pile.
+- **Few-shot is the best default:** higher relevance and faithfulness than zero-shot, and half the wrong
+  declines. Its two worked examples (an answer and a polite decline) are enough to set the format.
+- **Retrieval sets the ceiling:** the right product reached the LLM for 64% of questions, identically
+  across prompt styles. The misses are near-duplicate listings (a costume in two variants) and
+  shortened product names; keyword search on titles is the obvious next step.
+- **Changes since the first evaluation run** (which scored 25% on pictures and 83% on declines):
+  pictures now show the listing the answer names instead of the top search result; the LLM must match
+  brand and kind of item before showing a picture ("Michelin car tires" no longer shows a toy tire
+  pile); answers no longer claim items are "in stock"; and the judge is told that a correct "we don't
+  carry it" is a complete answer and that the app, not the text, shows the picture.
+- **Remaining failure worth knowing:** an unseen photo of a Rurisen figure is confidently matched to a
+  different anime figure (photo top-1 is 2 of 5). The LLM can't see the photo, so it can't catch this.
 
 ## Roadmap / next steps
 
